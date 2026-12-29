@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import io
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -18,6 +19,7 @@ from matplotlib.ticker import AutoMinorLocator
 import numpy as np
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from fpdf import FPDF
 
 try:
@@ -216,6 +218,410 @@ def render_qr_popover(share_url: str) -> None:
                 "(automatically installed on Streamlit Community Cloud via requirements.txt)."
             )
         st.markdown(f"[Open direct calibration link]({share_url})")
+
+
+# ---------------------------------------------------------------------------
+# Bidirectional Excel-Like Spreadsheet Component (Pure HTML/JS, Zero Blink)
+# ---------------------------------------------------------------------------
+EXCEL_GRID_HTML = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: transparent;
+    color: #1E293B;
+    overflow: hidden;
+  }
+  .sheet-wrap {
+    width: 100%;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #FFFFFF;
+  }
+  table.sheet {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  table.sheet thead th {
+    background-color: #1B365D;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 10px;
+    text-align: left;
+    border-right: 1px solid rgba(255, 255, 255, 0.18);
+    user-select: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  table.sheet thead th:last-child { border-right: none; }
+  table.sheet thead th.col-num { text-align: right; }
+  table.sheet thead th.row-idx-hdr {
+    width: 34px;
+    text-align: center;
+    padding: 9px 4px;
+    color: #CBD5E1;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  table.sheet tbody tr {
+    background-color: #FFFFFF;
+    transition: background-color 0.08s ease;
+  }
+  table.sheet tbody tr:nth-child(even) {
+    background-color: #F8FAFC;
+  }
+  table.sheet tbody td {
+    border-top: 1px solid #E2E8F0;
+    border-right: 1px solid #E2E8F0;
+    padding: 0;
+    height: 33px;
+    vertical-align: middle;
+  }
+  table.sheet tbody td:last-child { border-right: none; }
+  table.sheet tbody td.row-idx {
+    width: 34px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #94A3B8;
+    background-color: #F1F5F9;
+    user-select: none;
+  }
+  table.sheet tbody td input.cell-input {
+    width: 100%;
+    height: 33px;
+    border: 2px solid transparent;
+    outline: none;
+    background: transparent;
+    padding: 4px 10px;
+    font-size: 13.5px;
+    font-family: inherit;
+    color: #0F172A;
+    font-variant-numeric: tabular-nums;
+  }
+  table.sheet tbody td input.cell-input.num-cell {
+    text-align: right;
+  }
+  table.sheet tbody td input.cell-input::placeholder {
+    color: #CBD5E1;
+  }
+  table.sheet tbody td input.cell-input:focus {
+    border-color: #1B365D;
+    background-color: #EFF6FF;
+  }
+  .sheet-hint {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 10px;
+    background-color: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+    font-size: 11px;
+    color: #64748B;
+  }
+  .add-row-btn {
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #1B365D;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .add-row-btn:hover {
+    background: #F1F5F9;
+    border-color: #1B365D;
+  }
+</style>
+</head>
+<body>
+  <div class="sheet-wrap">
+    <table class="sheet" id="sheetTable">
+      <thead><tr id="headerRow"></tr></thead>
+      <tbody id="sheetBody"></tbody>
+    </table>
+    <div class="sheet-hint">
+      <span>Tip: Use Arrow keys, Tab, Enter, or paste directly from Excel</span>
+      <button type="button" class="add-row-btn" id="addRowBtn">+ Add Row</button>
+    </div>
+  </div>
+<script>
+(function() {
+  let isInitialized = false;
+  let colCount = 2;
+  let colTypes = [];
+  let colPlaceholders = [];
+  let lastSentJson = "";
+
+  function sendMsg(type, payload) {
+    window.parent.postMessage(
+      Object.assign({ isStreamlitMessage: true, type: type }, payload || {}),
+      "*"
+    );
+  }
+
+  function syncHeight() {
+    const h = document.documentElement.scrollHeight || document.body.scrollHeight;
+    sendMsg("streamlit:setFrameHeight", { height: Math.max(h + 2, 160) });
+  }
+
+  function collectRows() {
+    const tbody = document.getElementById("sheetBody");
+    const out = [];
+    for (let r = 0; r < tbody.rows.length; r++) {
+      const inputs = tbody.rows[r].querySelectorAll("input.cell-input");
+      const rowVals = [];
+      for (let c = 0; c < inputs.length; c++) {
+        rowVals.push(inputs[c].value.trim());
+      }
+      out.push(rowVals);
+    }
+    return out;
+  }
+
+  function emitIfChanged() {
+    const rows = collectRows();
+    const serialized = JSON.stringify(rows);
+    if (serialized !== lastSentJson) {
+      lastSentJson = serialized;
+      sendMsg("streamlit:setComponentValue", { value: rows, dataType: "json" });
+    }
+  }
+
+  function focusCell(r, c) {
+    const tbody = document.getElementById("sheetBody");
+    if (r < 0) return;
+    while (r >= tbody.rows.length) {
+      appendRow(Array(colCount).fill(""));
+    }
+    if (c < 0 || c >= colCount) return;
+    const inp = tbody.rows[r].querySelectorAll("input.cell-input")[c];
+    if (inp) {
+      inp.focus();
+    }
+  }
+
+  function appendRow(values) {
+    const tbody = document.getElementById("sheetBody");
+    const rIdx = tbody.rows.length;
+    const tr = document.createElement("tr");
+
+    const idxTd = document.createElement("td");
+    idxTd.className = "row-idx";
+    idxTd.textContent = String(rIdx + 1);
+    tr.appendChild(idxTd);
+
+    for (let c = 0; c < colCount; c++) {
+      const td = document.createElement("td");
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.autocomplete = "off";
+      inp.spellcheck = false;
+      const isNum = colTypes[c] === "number";
+      inp.className = isNum ? "cell-input num-cell" : "cell-input";
+      if (isNum) {
+        inp.setAttribute("inputmode", "decimal");
+      }
+      if (colPlaceholders[c]) {
+        inp.placeholder = colPlaceholders[c];
+      }
+      inp.value = (values && values[c] !== undefined && values[c] !== null) ? String(values[c]) : "";
+
+      inp.addEventListener("blur", function() {
+        emitIfChanged();
+      });
+
+      inp.addEventListener("keydown", function(e) {
+        const curTr = inp.closest("tr");
+        const curR = Array.prototype.indexOf.call(tbody.rows, curTr);
+        const curInputs = curTr.querySelectorAll("input.cell-input");
+        const curC = Array.prototype.indexOf.call(curInputs, inp);
+
+        if (e.key === "Enter") {
+          e.preventDefault();
+          emitIfChanged();
+          if (e.shiftKey) {
+            focusCell(curR - 1, curC);
+          } else {
+            focusCell(curR + 1, curC);
+          }
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          emitIfChanged();
+          focusCell(curR + 1, curC);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          emitIfChanged();
+          focusCell(curR - 1, curC);
+        } else if (e.key === "ArrowRight") {
+          const atEnd = inp.selectionStart === inp.value.length && inp.selectionEnd === inp.value.length;
+          const allSel = inp.selectionStart === 0 && inp.selectionEnd === inp.value.length;
+          if ((atEnd || allSel) && curC + 1 < colCount) {
+            e.preventDefault();
+            emitIfChanged();
+            focusCell(curR, curC + 1);
+          }
+        } else if (e.key === "ArrowLeft") {
+          const atStart = inp.selectionStart === 0 && inp.selectionEnd === 0;
+          const allSel = inp.selectionStart === 0 && inp.selectionEnd === inp.value.length;
+          if ((atStart || allSel) && curC - 1 >= 0) {
+            e.preventDefault();
+            emitIfChanged();
+            focusCell(curR, curC - 1);
+          }
+        } else if (e.key === "Tab" && !e.shiftKey) {
+          if (curR === tbody.rows.length - 1 && curC === colCount - 1) {
+            e.preventDefault();
+            emitIfChanged();
+            focusCell(curR + 1, 0);
+          }
+        }
+      });
+
+      inp.addEventListener("paste", function(e) {
+        const text = (e.clipboardData || window.clipboardData).getData("text");
+        if (!text || (text.indexOf("\t") === -1 && text.indexOf("\n") === -1)) {
+          return;
+        }
+        e.preventDefault();
+        const curTr = inp.closest("tr");
+        const startR = Array.prototype.indexOf.call(tbody.rows, curTr);
+        const curInputs = curTr.querySelectorAll("input.cell-input");
+        const startC = Array.prototype.indexOf.call(curInputs, inp);
+
+        const pastedLines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+        while (pastedLines.length > 0 && pastedLines[pastedLines.length - 1].trim() === "") {
+          pastedLines.pop();
+        }
+        pastedLines.forEach(function(line, rOff) {
+          const targetR = startR + rOff;
+          while (targetR >= tbody.rows.length) {
+            appendRow(Array(colCount).fill(""));
+          }
+          const rowInputs = tbody.rows[targetR].querySelectorAll("input.cell-input");
+          const parts = line.split("\t");
+          parts.forEach(function(val, cOff) {
+            const targetC = startC + cOff;
+            if (targetC < colCount && rowInputs[targetC]) {
+              rowInputs[targetC].value = val.trim();
+            }
+          });
+        });
+        syncHeight();
+        emitIfChanged();
+      });
+
+      td.appendChild(inp);
+      tr.appendChild(td);
+    }
+
+    tbody.appendChild(tr);
+    syncHeight();
+  }
+
+  function updateHeaders(columns, types, widths) {
+    const headerRow = document.getElementById("headerRow");
+    headerRow.innerHTML = "";
+    const idxTh = document.createElement("th");
+    idxTh.className = "row-idx-hdr";
+    idxTh.textContent = "#";
+    headerRow.appendChild(idxTh);
+
+    for (let c = 0; c < columns.length; c++) {
+      const th = document.createElement("th");
+      if (types[c] === "number") th.className = "col-num";
+      if (widths && widths[c]) th.style.width = widths[c];
+      th.textContent = columns[c];
+      headerRow.appendChild(th);
+    }
+  }
+
+  document.getElementById("addRowBtn").addEventListener("click", function() {
+    appendRow(Array(colCount).fill(""));
+    const tbody = document.getElementById("sheetBody");
+    focusCell(tbody.rows.length - 1, 0);
+  });
+
+  window.addEventListener("message", function(event) {
+    if (!event.data || event.data.type !== "streamlit:render") return;
+    const args = event.data.args || {};
+    const columns = args.columns || ["Column 1", "Column 2"];
+    const types = args.col_types || columns.map(() => "number");
+    const widths = args.col_widths || [];
+    const placeholders = args.col_placeholders || [];
+    const initialRows = args.initial_rows || [];
+    const minRows = args.min_rows || 10;
+
+    colCount = columns.length;
+    colTypes = types;
+    colPlaceholders = placeholders;
+
+    updateHeaders(columns, types, widths);
+
+    if (!isInitialized) {
+      isInitialized = true;
+      const tbody = document.getElementById("sheetBody");
+      tbody.innerHTML = "";
+      const totalRows = Math.max(minRows, initialRows.length);
+      for (let r = 0; r < totalRows; r++) {
+        appendRow(initialRows[r] || Array(colCount).fill(""));
+      }
+      lastSentJson = JSON.stringify(collectRows());
+      syncHeight();
+    }
+  });
+
+  sendMsg("streamlit:componentReady", { apiVersion: 1 });
+})();
+</script>
+</body>
+</html>
+"""
+
+
+def _get_excel_grid_component():
+    comp_dir = Path(tempfile.gettempdir()) / "kudops_excel_grid_v1"
+    comp_dir.mkdir(parents=True, exist_ok=True)
+    index_file = comp_dir / "index.html"
+    if not index_file.exists() or index_file.read_text(encoding="utf-8") != EXCEL_GRID_HTML:
+        index_file.write_text(EXCEL_GRID_HTML, encoding="utf-8")
+    return components.declare_component("kudops_excel_grid", path=str(comp_dir))
+
+
+_EXCEL_GRID_COMPONENT = _get_excel_grid_component() if hasattr(components, "declare_component") else None
+
+
+def render_excel_grid(
+    columns: List[str],
+    col_types: List[str],
+    initial_rows: List[List[str]],
+    key: str,
+    min_rows: int = GRID_ROWS,
+    col_widths: Optional[List[str]] = None,
+    col_placeholders: Optional[List[str]] = None,
+) -> List[List[str]]:
+    if _EXCEL_GRID_COMPONENT is None:
+        return initial_rows
+    val = _EXCEL_GRID_COMPONENT(
+        columns=columns,
+        col_types=col_types,
+        col_widths=col_widths or [],
+        col_placeholders=col_placeholders or [""] * len(columns),
+        initial_rows=initial_rows,
+        min_rows=min_rows,
+        key=key,
+        default=initial_rows,
+    )
+    return val if isinstance(val, list) else initial_rows
 
 
 # ---------------------------------------------------------------------------
@@ -582,80 +988,6 @@ def inject_custom_css() -> None:
                 width: 100% !important;
                 max-width: 100% !important;
             }
-            /* Zero-Blink 10-Row Input Grid (st.form) */
-            [data-testid="stForm"] {
-                padding: 0 !important;
-                border: none !important;
-            }
-            [data-testid="stForm"] [data-testid="stVerticalBlock"] {
-                gap: 0.25rem !important;
-            }
-            [data-testid="stForm"] [data-testid="stNumberInput"] input,
-            [data-testid="stForm"] [data-testid="stTextInput"] input {
-                padding: 0.32rem 0.55rem !important;
-                min-height: 2.05rem !important;
-                font-size: 0.89rem !important;
-                background-color: #FFFFFF !important;
-                border-radius: 6px !important;
-            }
-            [data-testid="stForm"] [data-testid="stNumberInputStepDown"],
-            [data-testid="stForm"] [data-testid="stNumberInputStepUp"] {
-                display: none !important;
-            }
-            .grid-header-cal {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 0.5rem;
-                background-color: #1B365D;
-                color: #FFFFFF;
-                font-weight: 700;
-                font-size: 0.86rem;
-                padding: 0.52rem 0.72rem;
-                border-radius: 8px 8px 0 0;
-                margin-top: 0.35rem;
-                margin-bottom: 0.2rem;
-            }
-            .grid-header-unk {
-                display: grid;
-                grid-template-columns: 1.2fr 1.1fr 0.9fr;
-                gap: 0.5rem;
-                background-color: #1B365D;
-                color: #FFFFFF;
-                font-weight: 700;
-                font-size: 0.86rem;
-                padding: 0.52rem 0.72rem;
-                border-radius: 8px 8px 0 0;
-                margin-top: 0.35rem;
-                margin-bottom: 0.2rem;
-            }
-            [data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"],
-            [data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-primaryFormSubmit"] {
-                background-color: #1B365D !important;
-                color: #FFFFFF !important;
-                border: 1px solid #1B365D !important;
-                border-radius: 8px !important;
-                font-weight: 600 !important;
-                margin-top: 0.45rem !important;
-                transition: background-color 0.15s ease !important;
-            }
-            [data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"]:hover,
-            [data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-primaryFormSubmit"]:hover {
-                background-color: #142847 !important;
-                border-color: #142847 !important;
-            }
-            [data-testid="stFormSubmitButton"] button[kind="secondaryFormSubmit"],
-            [data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-secondaryFormSubmit"] {
-                background-color: #FFFFFF !important;
-                color: #8B2635 !important;
-                border: 1px solid #8B2635 !important;
-                border-radius: 8px !important;
-                font-weight: 600 !important;
-                margin-top: 0.45rem !important;
-            }
-            [data-testid="stFormSubmitButton"] button[kind="secondaryFormSubmit"]:hover,
-            [data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-secondaryFormSubmit"]:hover {
-                background-color: #FDF2F4 !important;
-            }
             /* Mobile & small-screen responsive layout (Android / <= 768px) */
             @media (max-width: 768px) {
                 .block-container {
@@ -710,16 +1042,6 @@ def inject_custom_css() -> None:
                     min-width: 100% !important;
                     width: 100% !important;
                     flex: 1 1 100% !important;
-                }
-                [data-testid="stForm"] [data-testid="stHorizontalBlock"] {
-                    flex-wrap: nowrap !important;
-                    gap: 0.35rem !important;
-                }
-                [data-testid="stForm"] [data-testid="stHorizontalBlock"] > [data-testid="column"],
-                [data-testid="stForm"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
-                    min-width: 0 !important;
-                    width: auto !important;
-                    flex: 1 1 0 !important;
                 }
                 [data-testid="stDownloadButton"] button,
                 [data-testid="stPopover"] button,
@@ -835,13 +1157,21 @@ def compute_linear_regression(
     }
 
 
-def extract_xy_from_pairs(pairs: List[Tuple[Optional[float], Optional[float]]]) -> Tuple[np.ndarray, np.ndarray]:
+def extract_xy_from_grid_rows(rows: List[List[str]]) -> Tuple[np.ndarray, np.ndarray]:
     xs: List[float] = []
     ys: List[float] = []
-    for c_val, a_val in pairs:
-        if c_val is not None and a_val is not None:
-            xs.append(round(float(c_val), 2))
-            ys.append(float(a_val))
+    for row in rows:
+        if not isinstance(row, (list, tuple)) or len(row) < 2:
+            continue
+        c_raw = str(row[0]).strip() if row[0] is not None else ""
+        a_raw = str(row[1]).strip() if row[1] is not None else ""
+        if not c_raw or not a_raw:
+            continue
+        try:
+            xs.append(round(float(c_raw), 2))
+            ys.append(float(a_raw))
+        except ValueError:
+            continue
     if not xs:
         return np.array([]), np.array([])
     return np.array(xs, dtype=float), np.array(ys, dtype=float)
@@ -1659,7 +1989,7 @@ def init_session_state() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Zero-Blink 10-Row Input Grids (st.form — No Reloads While Typing)
+# Live Excel-Like Spreadsheet Sections (Zero-Blink Custom HTML/JS Grid)
 # ---------------------------------------------------------------------------
 def render_calibration_section(calib_name: str, safe_stem: str) -> None:
     left_col, right_col = st.columns([0.95, 1.25], gap="large")
@@ -1667,7 +1997,9 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
     with left_col:
         st.markdown('<div class="sec-heading">Calibration Standards</div>', unsafe_allow_html=True)
         prefill = st.session_state["qp_prefill"]
-        ctrl1, ctrl2 = st.columns([1.0, 1.0], gap="small", vertical_alignment="bottom")
+        cal_ver = int(st.session_state["cal_reset_ver"])
+
+        ctrl1, ctrl2, ctrl3 = st.columns([1.0, 1.0, 1.05], gap="small", vertical_alignment="bottom")
         with ctrl1:
             conc_unit = st.selectbox(
                 "Conc. Unit",
@@ -1685,67 +2017,31 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
                 format="%.1f",
                 key="wavelength_nm_input",
             )
+        with ctrl3:
+            if st.button("Clear Table", use_container_width=True, key="btn_clear_calib"):
+                st.session_state["cal_reset_ver"] = cal_ver + 1
+                st.session_state["shared_cal_state"]["x_vals"] = np.array([])
+                st.session_state["shared_cal_state"]["y_vals"] = np.array([])
+                st.session_state["shared_cal_state"]["plot_png_bytes"] = None
+                st.rerun()
 
         conc_col_name = f"Concentration ({conc_unit})"
-        cal_ver = int(st.session_state["cal_reset_ver"])
+        init_cal_rows: List[List[str]] = []
+        for i in range(GRID_ROWS):
+            if cal_ver == 0 and i < len(prefill["xs"]):
+                init_cal_rows.append([f"{prefill['xs'][i]:.2f}", f"{prefill['ys'][i]:.4f}"])
+            else:
+                init_cal_rows.append(["", ""])
 
-        with st.form("calib_form", border=False):
-            st.markdown(
-                f"""
-                <div class="grid-header-cal">
-                    <div>{conc_col_name}</div>
-                    <div>Absorbance (AU)</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            calib_pairs: List[Tuple[Optional[float], Optional[float]]] = []
-            for i in range(GRID_ROWS):
-                init_c = prefill["xs"][i] if (cal_ver == 0 and i < len(prefill["xs"])) else None
-                init_a = prefill["ys"][i] if (cal_ver == 0 and i < len(prefill["ys"])) else None
-                c_col, a_col = st.columns(2, gap="small")
-                with c_col:
-                    c_val = st.number_input(
-                        f"Concentration Row {i + 1}",
-                        value=init_c,
-                        step=0.50,
-                        format="%.2f",
-                        placeholder="0.00",
-                        label_visibility="collapsed",
-                        key=f"cal_c_{i}_{cal_ver}",
-                    )
-                with a_col:
-                    a_val = st.number_input(
-                        f"Absorbance Row {i + 1}",
-                        value=init_a,
-                        step=0.0010,
-                        format="%.4f",
-                        placeholder="0.0000",
-                        label_visibility="collapsed",
-                        key=f"cal_a_{i}_{cal_ver}",
-                    )
-                calib_pairs.append((c_val, a_val))
-
-            b_upd, b_clr = st.columns(2, gap="small")
-            with b_upd:
-                _ = st.form_submit_button(
-                    "Update Curve",
-                    type="primary",
-                    use_container_width=True,
-                )
-            with b_clr:
-                cleared_cal = st.form_submit_button(
-                    "Clear Table",
-                    type="secondary",
-                    use_container_width=True,
-                )
-
-        if cleared_cal:
-            st.session_state["cal_reset_ver"] = cal_ver + 1
-            st.session_state["shared_cal_state"]["x_vals"] = np.array([])
-            st.session_state["shared_cal_state"]["y_vals"] = np.array([])
-            st.session_state["shared_cal_state"]["plot_png_bytes"] = None
-            st.rerun()
+        cal_grid_rows = render_excel_grid(
+            columns=[conc_col_name, "Absorbance (AU)"],
+            col_types=["number", "number"],
+            col_widths=["50%", "50%"],
+            col_placeholders=["", ""],
+            initial_rows=init_cal_rows,
+            min_rows=GRID_ROWS,
+            key=f"cal_excel_grid_{cal_ver}",
+        )
 
         opt1, opt2 = st.columns(2)
         with opt1:
@@ -1761,7 +2057,7 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
                 key="chk_show_deviations",
             )
 
-    x_vals, y_vals = extract_xy_from_pairs(calib_pairs)
+    x_vals, y_vals = extract_xy_from_grid_rows(cal_grid_rows)
     reg = compute_linear_regression(
         x_vals,
         y_vals,
@@ -1854,7 +2150,7 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
                 render_qr_popover(share_url)
         else:
             st.info(
-                "Enter at least 2 Concentration and Absorbance pairs and press Enter or click **Update Curve**."
+                "Enter at least 2 Concentration and Absorbance pairs in the table to generate the calibration curve automatically."
             )
 
     st.session_state["shared_cal_state"] = {
@@ -1893,80 +2189,45 @@ def render_unknowns_section(calib_name: str, safe_stem: str) -> None:
     k3.metric("Y-Intercept (c)", f"{reg['intercept']:.5f}")
     k4.metric("R²", f"{reg['r_squared']:.5f}")
 
-    st.markdown('<div class="sec-heading">Unknown Samples</div>', unsafe_allow_html=True)
     unk_ver = int(st.session_state["unk_reset_ver"])
+    hdr_col, btn_col = st.columns([2.6, 1.4], vertical_alignment="bottom")
+    with hdr_col:
+        st.markdown('<div class="sec-heading">Unknown Samples</div>', unsafe_allow_html=True)
+    with btn_col:
+        if st.button("Clear Table", use_container_width=True, key="btn_clear_unknowns"):
+            st.session_state["unk_reset_ver"] = unk_ver + 1
+            st.session_state["latest_unk_results"] = pd.DataFrame()
+            st.rerun()
 
-    with st.form("unk_form", border=False):
-        st.markdown(
-            """
-            <div class="grid-header-unk">
-                <div>Sample ID</div>
-                <div>Absorbance (AU)</div>
-                <div>Dilution Factor</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
+    init_unk_rows: List[List[str]] = [["", "", ""] for _ in range(GRID_ROWS)]
+    unk_grid_rows = render_excel_grid(
+        columns=["Sample ID", "Absorbance (AU)", "Dilution Factor"],
+        col_types=["text", "number", "number"],
+        col_widths=["38%", "34%", "28%"],
+        col_placeholders=["", "", "1"],
+        initial_rows=init_unk_rows,
+        min_rows=GRID_ROWS,
+        key=f"unk_excel_grid_{unk_ver}",
+    )
+
+    parsed_unk_rows: List[Dict[str, Any]] = []
+    for row in unk_grid_rows:
+        if not isinstance(row, (list, tuple)) or len(row) < 2:
+            continue
+        sid = str(row[0]).strip() if row[0] is not None else ""
+        a_raw = str(row[1]).strip() if row[1] is not None else ""
+        df_raw = str(row[2]).strip() if (len(row) > 2 and row[2] is not None) else ""
+        if not a_raw:
+            continue
+        parsed_unk_rows.append(
+            {
+                "Sample ID": sid,
+                "Absorbance (AU)": a_raw,
+                "Dilution Factor": df_raw if df_raw else 1.0,
+            }
         )
-        unk_rows: List[Dict[str, Any]] = []
-        for i in range(GRID_ROWS):
-            u1, u2, u3 = st.columns([1.2, 1.1, 0.9], gap="small")
-            with u1:
-                sid = st.text_input(
-                    f"Sample ID Row {i + 1}",
-                    value="",
-                    placeholder=f"Sample-{i + 1}",
-                    label_visibility="collapsed",
-                    key=f"unk_id_{i}_{unk_ver}",
-                )
-            with u2:
-                u_abs = st.number_input(
-                    f"Unknown Absorbance Row {i + 1}",
-                    value=None,
-                    step=0.0010,
-                    format="%.4f",
-                    placeholder="0.0000",
-                    label_visibility="collapsed",
-                    key=f"unk_abs_{i}_{unk_ver}",
-                )
-            with u3:
-                u_df = st.number_input(
-                    f"Dilution Factor Row {i + 1}",
-                    value=1.0,
-                    min_value=0.01,
-                    step=1.0,
-                    format="%.2f",
-                    placeholder="1.00",
-                    label_visibility="collapsed",
-                    key=f"unk_df_{i}_{unk_ver}",
-                )
-            unk_rows.append(
-                {
-                    "Sample ID": sid,
-                    "Absorbance (AU)": u_abs,
-                    "Dilution Factor": u_df,
-                }
-            )
 
-        ub1, ub2 = st.columns(2, gap="small")
-        with ub1:
-            _ = st.form_submit_button(
-                "Calculate Unknowns",
-                type="primary",
-                use_container_width=True,
-            )
-        with ub2:
-            cleared_unk = st.form_submit_button(
-                "Clear Table",
-                type="secondary",
-                use_container_width=True,
-            )
-
-    if cleared_unk:
-        st.session_state["unk_reset_ver"] = unk_ver + 1
-        st.session_state["latest_unk_results"] = pd.DataFrame()
-        st.rerun()
-
-    unk_input_df = pd.DataFrame(unk_rows)
+    unk_input_df = pd.DataFrame(parsed_unk_rows)
     unk_results_df = evaluate_unknown_samples(
         unk_input_df,
         reg=reg,
@@ -2051,7 +2312,7 @@ def render_unknowns_section(calib_name: str, safe_stem: str) -> None:
         with e3:
             render_qr_popover(share_url)
     else:
-        st.info("Enter unknown sample absorbance values above and press Enter or click **Calculate Unknowns**.")
+        st.info("Enter unknown sample absorbance values in the table above to calculate concentrations automatically.")
 
 
 # ---------------------------------------------------------------------------
