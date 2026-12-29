@@ -677,19 +677,19 @@ def inject_custom_css() -> None:
                 padding-bottom: 2.2rem !important;
                 max-width: 1180px;
             }
-            /* Formal University Institutional Header */
+            /* Formal University Institutional Header (Desktop: optically centered text with plain logo on left) */
             .official-header {
                 background-color: #1B365D;
                 color: #FFFFFF;
-                padding: 1.45rem 1.8rem;
+                padding: 1.35rem 1.8rem;
                 border-radius: 12px;
                 border-bottom: 4px solid #8B2635;
                 margin-bottom: 0.95rem;
                 box-shadow: 0 6px 20px rgba(27, 54, 93, 0.16);
                 display: grid;
-                grid-template-columns: auto 1fr;
+                grid-template-columns: 96px 1fr 96px;
                 grid-template-rows: auto auto auto;
-                column-gap: 1.45rem;
+                column-gap: 1.25rem;
                 row-gap: 0.12rem;
                 align-items: center;
                 box-sizing: border-box;
@@ -716,12 +716,13 @@ def inject_custom_css() -> None:
             .header-inst {
                 grid-column: 2;
                 grid-row: 1;
+                text-align: center;
                 font-size: clamp(0.80rem, 2.4vw, 0.98rem);
                 text-transform: uppercase;
                 letter-spacing: 0.06em;
                 color: #FDE68A;
                 font-weight: 700;
-                margin-bottom: 0.2rem;
+                margin-bottom: 0.18rem;
                 word-break: normal;
                 overflow-wrap: break-word;
                 hyphens: none;
@@ -729,7 +730,8 @@ def inject_custom_css() -> None:
             .header-title {
                 grid-column: 2;
                 grid-row: 2;
-                font-size: clamp(1.5rem, 4.5vw, 2.35rem);
+                text-align: center;
+                font-size: clamp(1.5rem, 4.5vw, 2.3rem);
                 font-weight: 800;
                 color: #FFFFFF;
                 margin: 0;
@@ -742,10 +744,15 @@ def inject_custom_css() -> None:
             .header-credits {
                 grid-column: 2;
                 grid-row: 3;
-                margin-top: 0.4rem;
+                text-align: center;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: 0.5rem;
+                margin-top: 0.36rem;
                 font-size: clamp(0.80rem, 2.2vw, 0.94rem);
                 color: #E2E8F0;
-                line-height: 1.48;
+                line-height: 1.45;
                 word-break: normal;
                 overflow-wrap: break-word;
             }
@@ -1067,7 +1074,7 @@ def inject_custom_css() -> None:
                 .header-title {
                     grid-column: 2 !important;
                     grid-row: 2 !important;
-                    font-size: 1.32rem !important;
+                    font-size: 1.20rem !important;
                     line-height: 1.15 !important;
                     margin: 0.04rem 0 0 0 !important;
                     padding: 0 !important;
@@ -1078,18 +1085,23 @@ def inject_custom_css() -> None:
                     grid-column: 1 / -1 !important;
                     grid-row: 3 !important;
                     display: flex !important;
-                    flex-direction: column !important;
-                    align-items: flex-start !important;
-                    gap: 0.10rem !important;
-                    text-align: left !important;
-                    font-size: 0.72rem !important;
-                    line-height: 1.30 !important;
-                    margin-top: 0.28rem !important;
-                    padding-top: 0.28rem !important;
+                    flex-direction: row !important;
+                    flex-wrap: nowrap !important;
+                    justify-content: center !important;
+                    align-items: center !important;
+                    gap: 0.28rem !important;
+                    text-align: center !important;
+                    white-space: nowrap !important;
+                    font-size: 0.57rem !important;
+                    letter-spacing: -0.015em !important;
+                    line-height: 1.25 !important;
+                    margin-top: 0.26rem !important;
+                    padding-top: 0.26rem !important;
                     border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
                 }
                 .credit-sep {
-                    display: none !important;
+                    display: inline !important;
+                    opacity: 0.65;
                 }
                 /* Compact intro card */
                 .intro-card {
@@ -1698,7 +1710,7 @@ def _draw_pdf_header(
     pdf.set_text_color(255, 255, 255)
     title_font_size = 10.4 if len(report_title) > 26 else 11.4
     pdf.set_font("Helvetica", "B", title_font_size)
-    pdf.cell(text_w, 6.2, pdf_safe(f"UV-Vis Calibrator | {report_title}"), ln=True)
+    pdf.cell(text_w, 6.2, pdf_safe(f"UV-Vis Calibrator Tool | {report_title}"), ln=True)
 
     pdf.set_x(text_x)
     pdf.set_font("Helvetica", "B", 6.9)
@@ -2445,7 +2457,7 @@ def render_unknowns_section(calib_name: str, safe_stem: str) -> None:
 # ---------------------------------------------------------------------------
 def main() -> None:
     st.set_page_config(
-        page_title="UV-Vis Calibrator | KUDOPS, Kumaun University, Bhimtal",
+        page_title="UV-Vis Calibrator Tool | KUDOPS, Kumaun University, Bhimtal",
         page_icon="🔬",
         layout="wide",
         initial_sidebar_state="collapsed",
@@ -2459,11 +2471,11 @@ def main() -> None:
         f"""
         <div class="official-header">
             <div class="header-logo-wrap">{logo_html}</div>
-            <div class="header-inst">{DEPARTMENT_NAME} &nbsp;·&nbsp; {INSTITUTION_NAME}</div>
-            <div class="header-title">UV-Vis Calibrator</div>
+            <div class="header-inst">{DEPARTMENT_NAME}</div>
+            <div class="header-title">UV-Vis Calibrator Tool</div>
             <div class="header-credits">
                 <span class="credit-item"><strong>Developed by:</strong> {DEVELOPER_NAME}</span>
-                <span class="credit-sep">&nbsp;|&nbsp;</span>
+                <span class="credit-sep">|</span>
                 <span class="credit-item"><strong>Guide:</strong> {GUIDE_NAME}</span>
             </div>
         </div>
