@@ -11,7 +11,6 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urlencode
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -43,7 +42,7 @@ AUTHOR_EMAIL = "puneetjoc@gmail.com"
 AUTHOR_LINKEDIN = "https://www.linkedin.com/in/puneetjoc/"
 COPYRIGHT_YEAR = 2026
 
-APP_URL = "https://uv-calibrator.streamlit.app"
+APP_URL = "https://kudops-uv-calibrator.streamlit.app"
 
 APA_CITATION = (
     "Joshi, P., Arya, R. K. K., & Verma, S. (2026). UV-Vis Calibrator: Official Research "
@@ -178,46 +177,6 @@ def generate_qr_png_bytes(
     img.save(buf, format="PNG")
     buf.seek(0)
     return buf.getvalue()
-
-
-def build_share_url(
-    x_vals: np.ndarray,
-    y_vals: np.ndarray,
-    conc_unit: str,
-    wavelength_nm: float,
-    calib_name: str,
-) -> str:
-    params: Dict[str, str] = {
-        "x": ",".join(f"{float(v):.2f}" for v in x_vals),
-        "y": ",".join(f"{float(v):.4f}" for v in y_vals),
-        "unit": conc_unit,
-        "wl": f"{float(wavelength_nm):.1f}",
-    }
-    if calib_name.strip():
-        params["name"] = calib_name.strip()
-    return f"{APP_URL}?{urlencode(params)}"
-
-
-def render_qr_popover(share_url: str) -> None:
-    container = (
-        st.popover("📱 Download by QR", use_container_width=True)
-        if hasattr(st, "popover")
-        else st.expander("📱 Download by QR", expanded=False)
-    )
-    with container:
-        qr_bytes = generate_qr_png_bytes(share_url, box_size=8, border=2)
-        if qr_bytes is not None:
-            st.image(qr_bytes, width=220)
-            st.caption(
-                "Scan with your phone camera to open this exact calibration curve "
-                "and download the PDF report on your device."
-            )
-        else:
-            st.info(
-                "QR code preview requires the `qrcode` and `Pillow` packages "
-                "(automatically installed on Streamlit Community Cloud via requirements.txt)."
-            )
-        st.markdown(f"[Open direct calibration link]({share_url})")
 
 
 # ---------------------------------------------------------------------------
@@ -824,17 +783,6 @@ def inject_custom_css() -> None:
             [data-testid="stButton"] button:hover {
                 background-color: #FDF2F4 !important;
             }
-            [data-testid="stPopover"] button {
-                border-radius: 8px !important;
-                font-weight: 600 !important;
-                border: 1px solid #1B365D !important;
-                background-color: #F8FAFC !important;
-                color: #1B365D !important;
-                transition: background-color 0.15s ease !important;
-            }
-            [data-testid="stPopover"] button:hover {
-                background-color: #E2E8F0 !important;
-            }
             .eq-card {
                 background-color: #F8FAFC;
                 border: 1px solid #CBD5E1;
@@ -1044,7 +992,6 @@ def inject_custom_css() -> None:
                     flex: 1 1 100% !important;
                 }
                 [data-testid="stDownloadButton"] button,
-                [data-testid="stPopover"] button,
                 [data-testid="stButton"] button {
                     width: 100% !important;
                     white-space: normal !important;
@@ -1905,67 +1852,7 @@ def generate_unknowns_pdf(
 # ---------------------------------------------------------------------------
 # Session State Initialization
 # ---------------------------------------------------------------------------
-def parse_query_params_prefill() -> Dict[str, Any]:
-    prefill: Dict[str, Any] = {
-        "xs": [],
-        "ys": [],
-        "unit_idx": 0,
-        "wl": 272.0,
-        "name": "",
-    }
-    try:
-        qp = st.query_params
-    except Exception:
-        return prefill
-
-    raw_name = qp.get("name", "")
-    if isinstance(raw_name, list):
-        raw_name = raw_name[0] if raw_name else ""
-    prefill["name"] = str(raw_name).strip()
-
-    raw_unit = qp.get("unit", "")
-    if isinstance(raw_unit, list):
-        raw_unit = raw_unit[0] if raw_unit else ""
-    if str(raw_unit) in CONCENTRATION_UNITS:
-        prefill["unit_idx"] = CONCENTRATION_UNITS.index(str(raw_unit))
-
-    raw_wl = qp.get("wl", "")
-    if isinstance(raw_wl, list):
-        raw_wl = raw_wl[0] if raw_wl else ""
-    if raw_wl:
-        try:
-            wl_val = float(raw_wl)
-            if 190.0 <= wl_val <= 1100.0:
-                prefill["wl"] = wl_val
-        except ValueError:
-            pass
-
-    raw_x = qp.get("x", "")
-    raw_y = qp.get("y", "")
-    if isinstance(raw_x, list):
-        raw_x = raw_x[0] if raw_x else ""
-    if isinstance(raw_y, list):
-        raw_y = raw_y[0] if raw_y else ""
-    if raw_x and raw_y:
-        x_parts = [p.strip() for p in str(raw_x).split(",") if p.strip()]
-        y_parts = [p.strip() for p in str(raw_y).split(",") if p.strip()]
-        xs: List[float] = []
-        ys: List[float] = []
-        for xp, yp in zip(x_parts[:GRID_ROWS], y_parts[:GRID_ROWS]):
-            try:
-                xs.append(round(float(xp), 2))
-                ys.append(float(yp))
-            except ValueError:
-                continue
-        prefill["xs"] = xs
-        prefill["ys"] = ys
-    return prefill
-
-
 def init_session_state() -> None:
-    if "qp_prefill" not in st.session_state:
-        st.session_state["qp_prefill"] = parse_query_params_prefill()
-    prefill = st.session_state["qp_prefill"]
     if "cal_reset_ver" not in st.session_state:
         st.session_state["cal_reset_ver"] = 0
     if "unk_reset_ver" not in st.session_state:
@@ -1976,10 +1863,10 @@ def init_session_state() -> None:
         st.session_state["pct_thresh"] = 5.0
     if "shared_cal_state" not in st.session_state:
         st.session_state["shared_cal_state"] = {
-            "x_vals": np.array(prefill["xs"], dtype=float) if prefill["xs"] else np.array([]),
-            "y_vals": np.array(prefill["ys"], dtype=float) if prefill["ys"] else np.array([]),
-            "conc_unit": CONCENTRATION_UNITS[prefill["unit_idx"]],
-            "wavelength_nm": float(prefill["wl"]),
+            "x_vals": np.array([]),
+            "y_vals": np.array([]),
+            "conc_unit": "µg/mL",
+            "wavelength_nm": 272.0,
             "show_ci_band": True,
             "show_deviations": True,
             "plot_png_bytes": None,
@@ -1996,7 +1883,6 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
 
     with left_col:
         st.markdown('<div class="sec-heading">Calibration Standards</div>', unsafe_allow_html=True)
-        prefill = st.session_state["qp_prefill"]
         cal_ver = int(st.session_state["cal_reset_ver"])
 
         ctrl1, ctrl2, ctrl3 = st.columns([1.0, 1.0, 1.05], gap="small", vertical_alignment="bottom")
@@ -2004,7 +1890,7 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
             conc_unit = st.selectbox(
                 "Conc. Unit",
                 options=CONCENTRATION_UNITS,
-                index=int(prefill["unit_idx"]),
+                index=0,
                 key="conc_unit_select",
             )
         with ctrl2:
@@ -2012,7 +1898,7 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
                 "λmax (nm)",
                 min_value=190.0,
                 max_value=1100.0,
-                value=float(prefill["wl"]),
+                value=272.0,
                 step=1.0,
                 format="%.1f",
                 key="wavelength_nm_input",
@@ -2026,12 +1912,7 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
                 st.rerun()
 
         conc_col_name = f"Concentration ({conc_unit})"
-        init_cal_rows: List[List[str]] = []
-        for i in range(GRID_ROWS):
-            if cal_ver == 0 and i < len(prefill["xs"]):
-                init_cal_rows.append([f"{prefill['xs'][i]:.2f}", f"{prefill['ys'][i]:.4f}"])
-            else:
-                init_cal_rows.append(["", ""])
+        init_cal_rows: List[List[str]] = [["", ""] for _ in range(GRID_ROWS)]
 
         cal_grid_rows = render_excel_grid(
             columns=[conc_col_name, "Absorbance (AU)"],
@@ -2126,8 +2007,7 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
                 unknown_results_df=st.session_state.get("latest_unk_results"),
             )
 
-            share_url = build_share_url(x_vals, y_vals, conc_unit, wavelength_nm, calib_name)
-            d1, d2, d3 = st.columns(3, gap="small")
+            d1, d2 = st.columns(2)
             with d1:
                 st.download_button(
                     label="📥 Download Graph (PNG, 300 DPI)",
@@ -2146,8 +2026,6 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
                     use_container_width=True,
                     key="dl_pdf_calib",
                 )
-            with d3:
-                render_qr_popover(share_url)
         else:
             st.info(
                 "Enter at least 2 Concentration and Absorbance pairs in the table to generate the calibration curve automatically."
@@ -2289,8 +2167,7 @@ def render_unknowns_section(calib_name: str, safe_stem: str) -> None:
             plot_png_bytes=plot_png_bytes,
         )
 
-        share_url = build_share_url(x_vals, y_vals, conc_unit, wavelength_nm, calib_name)
-        e1, e2, e3 = st.columns(3, gap="small")
+        e1, e2 = st.columns(2)
         with e1:
             st.download_button(
                 label="📄 Download Unknowns Report (PDF)",
@@ -2309,8 +2186,6 @@ def render_unknowns_section(calib_name: str, safe_stem: str) -> None:
                 use_container_width=True,
                 key="dl_csv_unknowns",
             )
-        with e3:
-            render_qr_popover(share_url)
     else:
         st.info("Enter unknown sample absorbance values in the table above to calculate concentrations automatically.")
 
@@ -2354,7 +2229,7 @@ def main() -> None:
     # --- Calibration / Drug Name Input ---
     calib_name = st.text_input(
         "Calibration / Drug Name",
-        value=str(st.session_state["qp_prefill"]["name"]),
+        value="",
         placeholder="Enter drug or analyte name (e.g., Paracetamol, Quercetin, Curcumin)...",
         key="calib_drug_name_input",
     )
@@ -2555,6 +2430,7 @@ def main() -> None:
                 <span><strong>Author Contact:</strong> {DEVELOPER_NAME}</span>
                 <a href="mailto:{AUTHOR_EMAIL}">{EMAIL_SVG_ICON}{AUTHOR_EMAIL}</a>
                 <a href="{AUTHOR_LINKEDIN}" target="_blank">{LINKEDIN_SVG_ICON}LinkedIn Profile</a>
+                <a href="{APP_URL}" target="_blank">{APP_URL}</a>
             </div>
         </div>
         <div class="footer-bar">
