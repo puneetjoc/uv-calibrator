@@ -73,9 +73,9 @@ APP_INTRO_TEXT = (
 )
 
 ACK_WEB_TEXT = (
-    "With gratitude to Almighty God, we sincerely thank the faculty, technical staff, and "
-    f"research scholars of the {DEPARTMENT_NAME}, {INSTITUTION_NAME}, for their encouragement, "
-    "laboratory support, and constructive feedback during the validation of this analytical tool."
+    "With gratitude to Almighty God, we thank the "
+    f"{DEPARTMENT_NAME}, {INSTITUTION_NAME}, and {GUIDE_NAME} "
+    "for their guidance and academic support in developing this tool."
 )
 
 ACK_PDF_TEXT = ACK_WEB_TEXT
@@ -295,9 +295,26 @@ EXCEL_GRID_HTML = r"""<!DOCTYPE html>
     color: #1B365D;
     font-size: 11px;
     font-weight: 600;
-    padding: 2px 8px;
+    padding: 3px 9px;
     border-radius: 5px;
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  @media (max-width: 520px) {
+    .sheet-hint {
+      gap: 8px;
+      font-size: 10.5px;
+      padding: 6px 8px;
+    }
+    table.sheet thead th {
+      font-size: 12px;
+      padding: 8px 6px;
+    }
+    table.sheet tbody td input.cell-input {
+      font-size: 13px;
+      padding: 4px 7px;
+    }
   }
   .add-row-btn:hover {
     background: #F1F5F9;
@@ -969,54 +986,91 @@ def inject_custom_css() -> None:
                 width: 100% !important;
                 max-width: 100% !important;
             }
-            /* Mobile & small-screen responsive layout (Android / <= 768px) */
+            /* Mobile & small-screen responsive layout (Android / <= 768px — Desktop untouched) */
             @media (max-width: 768px) {
                 .block-container {
-                    padding-top: 3.1rem !important;
-                    padding-left: 0.7rem !important;
-                    padding-right: 0.7rem !important;
+                    padding-top: 2.9rem !important;
+                    padding-bottom: 4.5rem !important;
+                    padding-left: 0.65rem !important;
+                    padding-right: 0.65rem !important;
                 }
+                /* Compact, centered institutional header */
                 .official-header {
                     flex-direction: column;
                     text-align: center;
                     align-items: center;
-                    padding: 1.2rem 1rem;
-                    gap: 0.7rem;
+                    padding: 0.95rem 0.9rem !important;
+                    gap: 0.45rem !important;
+                    margin-bottom: 0.7rem !important;
                 }
                 .ku-header-logo {
-                    width: 68px !important;
-                    height: 68px !important;
-                    margin: 0 auto;
+                    width: 62px !important;
+                    height: 62px !important;
+                    margin: 0 auto !important;
                 }
                 .header-text {
                     width: 100%;
+                    text-align: center !important;
                 }
+                .header-inst {
+                    font-size: 0.71rem !important;
+                    line-height: 1.35 !important;
+                    letter-spacing: 0.03em !important;
+                }
+                .header-title {
+                    font-size: 1.52rem !important;
+                    line-height: 1.18 !important;
+                    margin: 0.18rem 0 0.25rem 0 !important;
+                    padding: 0 !important;
+                    text-align: center !important;
+                }
+                .header-credits {
+                    font-size: 0.73rem !important;
+                    line-height: 1.42 !important;
+                    margin-top: 0.25rem !important;
+                }
+                /* Compact intro card */
                 .intro-card {
-                    padding: 0.85rem 0.95rem;
+                    padding: 0.7rem 0.85rem !important;
+                    margin-bottom: 0.75rem !important;
                 }
-                .ack-contact {
-                    flex-direction: column;
-                    align-items: flex-start;
-                    gap: 0.45rem;
+                .intro-card p {
+                    font-size: 0.81rem !important;
+                    line-height: 1.48 !important;
                 }
-                div[data-baseweb="tab-list"] {
-                    flex-direction: column !important;
-                    gap: 8px !important;
+                /* Organized 3-column pill navigation tabs (zero clipping / no scroll arrow) */
+                div[data-baseweb="tab-list"],
+                [data-testid="stTabs"] [role="tablist"] {
+                    display: grid !important;
+                    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                    gap: 6px !important;
                     border-bottom: none !important;
+                    padding-bottom: 4px !important;
+                    margin-bottom: 0.7rem !important;
+                    overflow: visible !important;
                 }
-                button[data-baseweb="tab"] {
+                button[data-baseweb="tab"],
+                [data-testid="stTabs"] [role="tab"] {
                     width: 100% !important;
-                    min-width: 100% !important;
-                    padding: 10px 16px !important;
+                    min-width: 0 !important;
+                    padding: 7px 5px !important;
+                    border-radius: 8px !important;
                     white-space: normal !important;
-                    text-align: center;
+                    text-align: center !important;
+                    justify-content: center !important;
+                    line-height: 1.2 !important;
                 }
-                button[data-baseweb="tab"] p {
+                button[data-baseweb="tab"] p,
+                [data-testid="stTabs"] [role="tab"] p {
+                    font-size: 0.74rem !important;
+                    line-height: 1.2 !important;
                     white-space: normal !important;
+                    text-align: center !important;
                 }
+                /* Stack main layout columns cleanly */
                 [data-testid="stHorizontalBlock"] {
                     flex-wrap: wrap !important;
-                    gap: 0.65rem !important;
+                    gap: 0.55rem !important;
                 }
                 [data-testid="stHorizontalBlock"] > [data-testid="column"],
                 [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
@@ -1024,16 +1078,92 @@ def inject_custom_css() -> None:
                     width: 100% !important;
                     flex: 1 1 100% !important;
                 }
+                /* Keep Conc. Unit & λmax (nm) side-by-side on Row 1, Clear Table neatly below */
+                [data-testid="stHorizontalBlock"]:has([data-testid="stSelectbox"]) > [data-testid="column"]:nth-child(1),
+                [data-testid="stHorizontalBlock"]:has([data-testid="stSelectbox"]) > [data-testid="column"]:nth-child(2),
+                [data-testid="stHorizontalBlock"]:has([data-testid="stSelectbox"]) > [data-testid="stColumn"]:nth-child(1),
+                [data-testid="stHorizontalBlock"]:has([data-testid="stSelectbox"]) > [data-testid="stColumn"]:nth-child(2) {
+                    min-width: 0 !important;
+                    width: auto !important;
+                    flex: 1 1 46% !important;
+                }
+                /* Keep checkboxes side-by-side on one compact row */
+                [data-testid="stHorizontalBlock"]:has([data-testid="stCheckbox"]) > [data-testid="column"],
+                [data-testid="stHorizontalBlock"]:has([data-testid="stCheckbox"]) > [data-testid="stColumn"] {
+                    min-width: 0 !important;
+                    width: auto !important;
+                    flex: 1 1 46% !important;
+                }
+                [data-testid="stCheckbox"] label p {
+                    font-size: 0.80rem !important;
+                }
+                /* Organized 3-across compact metric strip (Slope, Y-Intercept, R²) */
+                [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) {
+                    gap: 0.4rem !important;
+                }
+                [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > [data-testid="column"],
+                [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > [data-testid="stColumn"] {
+                    min-width: 0 !important;
+                    width: auto !important;
+                    flex: 1 1 30% !important;
+                }
+                [data-testid="stMetric"] {
+                    padding: 0.48rem 0.45rem !important;
+                    text-align: center !important;
+                }
+                [data-testid="stMetricLabel"] {
+                    justify-content: center !important;
+                }
+                [data-testid="stMetricLabel"] p {
+                    font-size: 0.70rem !important;
+                }
+                [data-testid="stMetricValue"] {
+                    font-size: 1.02rem !important;
+                }
+                /* Compact equation card & buttons */
+                .eq-card {
+                    padding: 0.65rem 0.85rem !important;
+                    margin-bottom: 0.55rem !important;
+                }
+                .eq-card .eq-formula {
+                    font-size: 1.0rem !important;
+                    overflow-wrap: break-word;
+                }
+                .status-badge {
+                    font-size: 0.74rem !important;
+                    padding: 0.22rem 0.6rem !important;
+                }
                 [data-testid="stDownloadButton"] button,
                 [data-testid="stButton"] button {
                     width: 100% !important;
                     white-space: normal !important;
                     height: auto !important;
-                    min-height: 2.6rem;
+                    min-height: 2.35rem !important;
+                    padding: 0.4rem 0.75rem !important;
+                    font-size: 0.86rem !important;
                 }
-                .eq-card .eq-formula {
-                    font-size: 1.04rem;
-                    overflow-wrap: break-word;
+                /* Wrap APA 7th citation cleanly with no horizontal clipping */
+                [data-testid="stCode"] pre,
+                [data-testid="stCode"] code {
+                    white-space: pre-wrap !important;
+                    word-break: break-word !important;
+                    font-size: 0.75rem !important;
+                    line-height: 1.45 !important;
+                }
+                .ack-box {
+                    padding: 0.8rem 0.9rem !important;
+                }
+                .ack-box p {
+                    font-size: 0.82rem !important;
+                }
+                .ack-contact {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    gap: 0.4rem;
+                    font-size: 0.82rem !important;
+                }
+                .footer-bar {
+                    font-size: 0.74rem !important;
                 }
             }
         </style>
@@ -1643,48 +1773,39 @@ def _draw_pdf_citation_and_ack(pdf: KUDOPSReportPDF) -> None:
     pdf.multi_cell(pdf.CONTENT_W, 4.6, pdf_safe(APA_CITATION), border=1, fill=True)
     pdf.ln(4.0)
 
-    # 6. Acknowledgements + Contact + Optional QR Code
-    if pdf.get_y() > 228:
+    # 6. Acknowledgements + Exclusive Author Contact (No App URL or QR Code here)
+    if pdf.get_y() > 232:
         pdf.add_page()
     _draw_pdf_section_heading(pdf, "Acknowledgements")
 
-    qr_bytes = generate_qr_png_bytes(APP_URL)
     box_y = pdf.get_y()
-    text_w = 150.0 if qr_bytes is not None else 174.0
+    text_w = 174.0
 
-    # Measure / draw clean border box around text + exclusive Author Contact links
     pdf.set_fill_color(248, 250, 252)
     pdf.set_draw_color(203, 213, 225)
-    box_h = 29.0
+    box_h = 24.5
     pdf.rect(15, box_y, pdf.CONTENT_W, box_h, style="DF")
 
-    pdf.set_xy(18, box_y + 2.4)
-    pdf.set_font("Helvetica", "", 8.0)
+    pdf.set_xy(18, box_y + 2.6)
+    pdf.set_font("Helvetica", "", 8.1)
     pdf.set_text_color(51, 65, 85)
-    pdf.multi_cell(text_w, 4.2, pdf_safe(ACK_PDF_TEXT))
+    pdf.multi_cell(text_w, 4.4, pdf_safe(ACK_PDF_TEXT))
 
-    pdf.set_xy(18, box_y + 17.2)
-    pdf.set_font("Helvetica", "B", 7.8)
+    pdf.set_xy(18, box_y + 13.0)
+    pdf.set_font("Helvetica", "B", 7.9)
     pdf.set_text_color(27, 54, 93)
     pdf.cell(text_w, 4.2, pdf_safe(f"Author Contact: {DEVELOPER_NAME}"), ln=True)
 
-    pdf.set_xy(18, box_y + 21.8)
-    pdf.set_font("Helvetica", "B", 7.6)
+    pdf.set_xy(18, box_y + 17.6)
+    pdf.set_font("Helvetica", "B", 7.7)
     pdf.set_text_color(27, 54, 93)
     pdf.cell(12, 4.4, "Email: ")
-    pdf.set_font("Helvetica", "U", 7.6)
-    pdf.cell(42, 4.4, pdf_safe(AUTHOR_EMAIL), link=f"mailto:{AUTHOR_EMAIL}")
-    pdf.set_font("Helvetica", "B", 7.6)
+    pdf.set_font("Helvetica", "U", 7.7)
+    pdf.cell(44, 4.4, pdf_safe(AUTHOR_EMAIL), link=f"mailto:{AUTHOR_EMAIL}")
+    pdf.set_font("Helvetica", "B", 7.7)
     pdf.cell(16, 4.4, "LinkedIn: ")
-    pdf.set_font("Helvetica", "U", 7.6)
-    pdf.cell(max(40, text_w - 70), 4.4, pdf_safe(AUTHOR_LINKEDIN), link=AUTHOR_LINKEDIN)
-
-    if qr_bytes is not None:
-        pdf.image(io.BytesIO(qr_bytes), x=171.5, y=box_y + 2.0, w=20.0, h=20.0)
-        pdf.set_xy(169.5, box_y + 22.0)
-        pdf.set_font("Helvetica", "", 6.2)
-        pdf.set_text_color(71, 85, 105)
-        pdf.cell(24.0, 3.2, "Open Web App", align="C")
+    pdf.set_font("Helvetica", "U", 7.7)
+    pdf.cell(text_w - 72, 4.4, pdf_safe(AUTHOR_LINKEDIN), link=AUTHOR_LINKEDIN)
 
     pdf.set_y(box_y + box_h + 2.0)
 
@@ -2502,7 +2623,6 @@ def main() -> None:
                 <span><strong>Author Contact:</strong> {DEVELOPER_NAME}</span>
                 <a href="mailto:{AUTHOR_EMAIL}">{EMAIL_SVG_ICON}{AUTHOR_EMAIL}</a>
                 <a href="{AUTHOR_LINKEDIN}" target="_blank">{LINKEDIN_SVG_ICON}LinkedIn Profile</a>
-                <a href="{APP_URL}" target="_blank">{APP_URL}</a>
             </div>
         </div>
         <div class="footer-bar">
