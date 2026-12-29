@@ -884,6 +884,20 @@ def inject_custom_css() -> None:
                 border-radius: 8px;
                 padding: 0.85rem 1.05rem;
                 margin-bottom: 0.85rem;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 0.9rem;
+            }
+            .eq-left {
+                min-width: 0;
+                flex: 1 1 auto;
+            }
+            .eq-right {
+                flex-shrink: 0;
+                text-align: right;
+                padding-left: 0.95rem;
+                border-left: 1px solid #CBD5E1;
             }
             .eq-card .eq-title {
                 font-size: 0.74rem;
@@ -894,10 +908,17 @@ def inject_custom_css() -> None:
                 margin-bottom: 0.18rem;
             }
             .eq-card .eq-formula {
-                font-size: 1.20rem;
+                font-size: clamp(0.95rem, 2.8vw, 1.20rem);
                 font-weight: 800;
                 color: #1B365D;
                 font-family: "Courier New", monospace;
+            }
+            .eq-card .eq-r2-val {
+                font-size: clamp(1.15rem, 3.6vw, 1.55rem);
+                font-weight: 800;
+                color: #1B365D;
+                line-height: 1.15;
+                font-variant-numeric: tabular-nums;
             }
             .status-badge {
                 display: inline-block;
@@ -1110,6 +1131,14 @@ def inject_custom_css() -> None:
                 .credit-sep {
                     display: inline !important;
                     opacity: 0.65;
+                }
+                /* Keep Regression Equation + R² side-by-side cleanly on Android */
+                .eq-card {
+                    padding: 0.7rem 0.85rem !important;
+                    gap: 0.65rem !important;
+                }
+                .eq-right {
+                    padding-left: 0.7rem !important;
                 }
                 /* Compact intro card */
                 .intro-card {
@@ -2277,18 +2306,20 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
             st.markdown(
                 f"""
                 <div class="eq-card">
-                    <div class="eq-title">Regression Equation</div>
-                    <div class="eq-formula">{reg["equation"]}</div>
-                    <div style="margin-top: 0.45rem;">{badge_html}</div>
+                    <div class="eq-left">
+                        <div class="eq-title">Regression Equation</div>
+                        <div class="eq-formula">{reg["equation"]}</div>
+                        <div style="margin-top: 0.45rem;">{badge_html}</div>
+                    </div>
+                    <div class="eq-right">
+                        <div class="eq-title">R² Value</div>
+                        <div class="eq-r2-val">{r2:.5f}</div>
+                    </div>
                 </div>
+                <div class="sec-heading" style="margin-top: 0.1rem; margin-bottom: 0.45rem;">GraphPad Prism Style Graph</div>
                 """,
                 unsafe_allow_html=True,
             )
-
-            m1, m2, m3 = st.columns(3)
-            m1.metric("Slope (m)", f"{reg['slope']:.5f}")
-            m2.metric("Y-Intercept (c)", f"{reg['intercept']:.5f}")
-            m3.metric("R² Value", f"{r2:.5f}")
 
             latest_unk = st.session_state.get("latest_unk_results")
             unk_csv_key = latest_unk.to_csv(index=False) if (latest_unk is not None and not latest_unk.empty) else ""
@@ -2309,7 +2340,7 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
             d1, d2 = st.columns(2)
             with d1:
                 st.download_button(
-                    label="📥 Download Graph — GraphPad Prism Style (PNG, 300 DPI)",
+                    label="📥 Download Graph (PNG, 300 DPI)",
                     data=plot_png_bytes,
                     file_name=f"{safe_stem}_curve.png",
                     mime="image/png",
