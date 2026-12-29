@@ -309,7 +309,12 @@ EXCEL_GRID_HTML = r"""<!DOCTYPE html>
     }
     table.sheet thead th {
       font-size: 12px;
+      white-space: normal;
+      word-break: break-word;
+      overflow: visible;
+      text-overflow: unset;
       padding: 8px 6px;
+      line-height: 1.25;
     }
     table.sheet tbody td input.cell-input {
       font-size: 13px;
@@ -1091,80 +1096,52 @@ def inject_custom_css() -> None:
                     white-space: normal !important;
                     text-align: center !important;
                 }
-                /* Stack main layout columns cleanly */
+                /* Force all horizontal column blocks to stack cleanly at 100% width on mobile */
                 [data-testid="stHorizontalBlock"] {
-                    flex-wrap: wrap !important;
-                    gap: 0.55rem !important;
+                    flex-direction: column !important;
+                    gap: 0.75rem !important;
                 }
-                [data-testid="stHorizontalBlock"] > [data-testid="column"],
-                [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
-                    min-width: 100% !important;
+                [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+                [data-testid="stHorizontalBlock"] > [data-testid="column"] {
                     width: 100% !important;
                     flex: 1 1 100% !important;
+                    min-width: 100% !important;
                 }
-                /* Keep Conc. Unit & λmax (nm) side-by-side on Row 1, Clear Table neatly below */
-                [data-testid="stHorizontalBlock"]:has([data-testid="stSelectbox"]) > [data-testid="column"]:nth-child(1),
-                [data-testid="stHorizontalBlock"]:has([data-testid="stSelectbox"]) > [data-testid="column"]:nth-child(2),
-                [data-testid="stHorizontalBlock"]:has([data-testid="stSelectbox"]) > [data-testid="stColumn"]:nth-child(1),
-                [data-testid="stHorizontalBlock"]:has([data-testid="stSelectbox"]) > [data-testid="stColumn"]:nth-child(2) {
-                    min-width: 0 !important;
-                    width: auto !important;
-                    flex: 1 1 46% !important;
+                /* Prevent metric values and labels from truncating with ellipsis */
+                [data-testid="stMetric"] {
+                    padding: 0.6rem 0.85rem !important;
                 }
-                /* Keep checkboxes side-by-side on one compact row */
-                [data-testid="stHorizontalBlock"]:has([data-testid="stCheckbox"]) > [data-testid="column"],
-                [data-testid="stHorizontalBlock"]:has([data-testid="stCheckbox"]) > [data-testid="stColumn"] {
-                    min-width: 0 !important;
-                    width: auto !important;
-                    flex: 1 1 46% !important;
+                [data-testid="stMetricLabel"],
+                [data-testid="stMetricValue"] {
+                    white-space: normal !important;
+                    overflow: visible !important;
+                    text-overflow: unset !important;
                 }
                 [data-testid="stCheckbox"] label p {
-                    font-size: 0.80rem !important;
+                    font-size: 0.88rem !important;
+                    white-space: normal !important;
                 }
-                /* Organized 3-across compact metric strip (Slope, Y-Intercept, R²) */
-                [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) {
-                    gap: 0.4rem !important;
-                }
-                [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > [data-testid="column"],
-                [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > [data-testid="stColumn"] {
-                    min-width: 0 !important;
-                    width: auto !important;
-                    flex: 1 1 30% !important;
-                }
-                [data-testid="stMetric"] {
-                    padding: 0.48rem 0.45rem !important;
-                    text-align: center !important;
-                }
-                [data-testid="stMetricLabel"] {
-                    justify-content: center !important;
-                }
-                [data-testid="stMetricLabel"] p {
-                    font-size: 0.70rem !important;
-                }
-                [data-testid="stMetricValue"] {
-                    font-size: 1.02rem !important;
-                }
-                /* Compact equation card & buttons */
+                /* Compact equation card & full-width wrapping buttons */
                 .eq-card {
-                    padding: 0.65rem 0.85rem !important;
-                    margin-bottom: 0.55rem !important;
+                    padding: 0.72rem 0.9rem !important;
+                    margin-bottom: 0.65rem !important;
                 }
                 .eq-card .eq-formula {
-                    font-size: 1.0rem !important;
+                    font-size: 1.05rem !important;
                     overflow-wrap: break-word;
                 }
                 .status-badge {
-                    font-size: 0.74rem !important;
-                    padding: 0.22rem 0.6rem !important;
+                    font-size: 0.76rem !important;
+                    padding: 0.24rem 0.65rem !important;
                 }
                 [data-testid="stDownloadButton"] button,
                 [data-testid="stButton"] button {
                     width: 100% !important;
                     white-space: normal !important;
+                    word-break: break-word !important;
                     height: auto !important;
-                    min-height: 2.35rem !important;
-                    padding: 0.4rem 0.75rem !important;
-                    font-size: 0.86rem !important;
+                    padding: 0.6rem 0.9rem !important;
+                    font-size: 0.90rem !important;
                 }
                 /* Wrap APA 7th citation cleanly with no horizontal clipping */
                 [data-testid="stCode"] pre,
