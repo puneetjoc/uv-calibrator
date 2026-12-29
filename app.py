@@ -40,7 +40,6 @@ INSTITUTION_NAME = "Kumaun University, Bhimtal"
 DEPARTMENT_NAME = "Department of Pharmaceutical Sciences (KUDOPS)"
 DEVELOPER_NAME = "Puneet Joshi"
 GUIDE_NAME = "Dr. Rajeshwar Kamal Kant Arya"
-COAUTHOR_NAME = "Saksham Verma"
 AUTHOR_EMAIL = "puneetjoc@gmail.com"
 AUTHOR_LINKEDIN = "https://www.linkedin.com/in/puneetjoc/"
 COPYRIGHT_YEAR = 2026
@@ -48,7 +47,7 @@ COPYRIGHT_YEAR = 2026
 APP_URL = "https://kudops-uv-calibrator.streamlit.app"
 
 APA_CITATION = (
-    "Joshi, P., Arya, R. K. K., & Verma, S. (2026). UV-Vis Calibrator: Official Research "
+    "Joshi, P., & Arya, R. K. K. (2026). UV-Vis Calibrator: Official Research "
     "Application for Spectrophotometry Calibration & Unknown Concentration Analysis "
     "(Version 1.0) [Computer software]. Department of Pharmaceutical Sciences (KUDOPS), "
     f"Kumaun University, Bhimtal. {APP_URL}"
@@ -691,11 +690,19 @@ def inject_custom_css() -> None:
                 border-bottom: 4px solid #8B2635;
                 margin-bottom: 0.95rem;
                 box-shadow: 0 6px 20px rgba(27, 54, 93, 0.16);
-                display: flex;
+                display: grid;
+                grid-template-columns: auto 1fr;
+                grid-template-rows: auto auto auto;
+                column-gap: 1.45rem;
+                row-gap: 0.12rem;
                 align-items: center;
-                gap: 1.45rem;
                 box-sizing: border-box;
                 width: 100%;
+            }
+            .header-logo-wrap {
+                grid-column: 1;
+                grid-row: 1 / span 3;
+                align-self: center;
             }
             .ku-header-logo {
                 width: 108px;
@@ -711,23 +718,22 @@ def inject_custom_css() -> None:
                 border: 2.5px solid #B45309;
                 box-sizing: border-box;
             }
-            .header-text {
-                flex: 1;
-                min-width: 0;
-                max-width: 100%;
-            }
             .header-inst {
+                grid-column: 2;
+                grid-row: 1;
                 font-size: clamp(0.80rem, 2.4vw, 0.98rem);
                 text-transform: uppercase;
                 letter-spacing: 0.06em;
                 color: #FDE68A;
                 font-weight: 700;
-                margin-bottom: 0.25rem;
+                margin-bottom: 0.2rem;
                 word-break: normal;
                 overflow-wrap: break-word;
                 hyphens: none;
             }
             .header-title {
+                grid-column: 2;
+                grid-row: 2;
                 font-size: clamp(1.5rem, 4.5vw, 2.35rem);
                 font-weight: 800;
                 color: #FFFFFF;
@@ -739,7 +745,9 @@ def inject_custom_css() -> None:
                 hyphens: none;
             }
             .header-credits {
-                margin-top: 0.48rem;
+                grid-column: 2;
+                grid-row: 3;
+                margin-top: 0.4rem;
                 font-size: clamp(0.80rem, 2.2vw, 0.94rem);
                 color: #E2E8F0;
                 line-height: 1.48;
@@ -1023,40 +1031,60 @@ def inject_custom_css() -> None:
                     padding-left: 0.65rem !important;
                     padding-right: 0.65rem !important;
                 }
-                /* Compact, centered institutional header */
+                /* Android header: Row 1 = Logo left + Dept right; Row 2 = UV-Vis Calibrator; Row 3 = Developed by / Guide lines */
                 .official-header {
-                    flex-direction: column;
-                    text-align: center;
-                    align-items: center;
-                    padding: 0.95rem 0.9rem !important;
-                    gap: 0.45rem !important;
-                    margin-bottom: 0.7rem !important;
+                    display: grid !important;
+                    grid-template-columns: 58px 1fr !important;
+                    grid-template-rows: auto auto auto !important;
+                    column-gap: 0.75rem !important;
+                    row-gap: 0.5rem !important;
+                    align-items: center !important;
+                    text-align: left !important;
+                    padding: 0.95rem 0.95rem !important;
+                    margin-bottom: 0.75rem !important;
+                }
+                .header-logo-wrap {
+                    grid-column: 1 !important;
+                    grid-row: 1 !important;
+                    align-self: center !important;
                 }
                 .ku-header-logo {
-                    width: 62px !important;
-                    height: 62px !important;
-                    margin: 0 auto !important;
-                }
-                .header-text {
-                    width: 100%;
-                    text-align: center !important;
+                    width: 56px !important;
+                    height: 56px !important;
+                    margin: 0 !important;
                 }
                 .header-inst {
-                    font-size: 0.71rem !important;
-                    line-height: 1.35 !important;
+                    grid-column: 2 !important;
+                    grid-row: 1 !important;
+                    text-align: left !important;
+                    font-size: 0.74rem !important;
+                    line-height: 1.38 !important;
                     letter-spacing: 0.03em !important;
+                    margin-bottom: 0 !important;
                 }
                 .header-title {
-                    font-size: 1.52rem !important;
+                    grid-column: 1 / -1 !important;
+                    grid-row: 2 !important;
+                    font-size: 1.62rem !important;
                     line-height: 1.18 !important;
-                    margin: 0.18rem 0 0.25rem 0 !important;
-                    padding: 0 !important;
+                    margin: 0.1rem 0 !important;
+                    padding: 0.1rem 0 !important;
                     text-align: center !important;
                 }
                 .header-credits {
-                    font-size: 0.73rem !important;
-                    line-height: 1.42 !important;
-                    margin-top: 0.25rem !important;
+                    grid-column: 1 / -1 !important;
+                    grid-row: 3 !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    align-items: flex-start !important;
+                    gap: 0.18rem !important;
+                    text-align: left !important;
+                    font-size: 0.78rem !important;
+                    line-height: 1.38 !important;
+                    margin-top: 0 !important;
+                }
+                .credit-sep {
+                    display: none !important;
                 }
                 /* Compact intro card */
                 .intro-card {
@@ -1653,7 +1681,7 @@ def _draw_pdf_header(
     pdf.cell(
         text_w,
         4.5,
-        pdf_safe(f"Developed by: {DEVELOPER_NAME} | Guide: {GUIDE_NAME} | Co-Author: {COAUTHOR_NAME}"),
+        pdf_safe(f"Developed by: {DEVELOPER_NAME} | Guide: {GUIDE_NAME}"),
         ln=True,
     )
 
@@ -1763,7 +1791,7 @@ def _draw_pdf_summary_box(
 
 
 def _draw_pdf_citation_and_ack(pdf: KUDOPSReportPDF) -> None:
-    """5. How to Cite (APA 7th) & 6. Acknowledgements (Puneet, Dr. Arya, Saksham, Email, LinkedIn)."""
+    """5. How to Cite (APA 7th) & 6. Acknowledgements (Puneet, Dr. Arya, Email, LinkedIn)."""
     if pdf.get_y() > 208:
         pdf.add_page()
     pdf.ln(2.0)
@@ -2405,15 +2433,13 @@ def main() -> None:
     st.markdown(
         f"""
         <div class="official-header">
-            <div>{logo_html}</div>
-            <div class="header-text">
-                <div class="header-inst">{DEPARTMENT_NAME} &nbsp;·&nbsp; {INSTITUTION_NAME}</div>
-                <h1 class="header-title">UV-Vis Calibrator</h1>
-                <div class="header-credits">
-                    <strong>Developed by:</strong> {DEVELOPER_NAME} &nbsp;|&nbsp;
-                    <strong>Guide:</strong> {GUIDE_NAME} &nbsp;|&nbsp;
-                    <strong>Co-Author:</strong> {COAUTHOR_NAME}
-                </div>
+            <div class="header-logo-wrap">{logo_html}</div>
+            <div class="header-inst">{DEPARTMENT_NAME} &nbsp;·&nbsp; {INSTITUTION_NAME}</div>
+            <h1 class="header-title">UV-Vis Calibrator</h1>
+            <div class="header-credits">
+                <span class="credit-item"><strong>Developed by:</strong> {DEVELOPER_NAME}</span>
+                <span class="credit-sep">&nbsp;|&nbsp;</span>
+                <span class="credit-item"><strong>Guide:</strong> {GUIDE_NAME}</span>
             </div>
         </div>
         <div class="intro-card">
