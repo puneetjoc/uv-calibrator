@@ -30,6 +30,9 @@ except ImportError:
 
 matplotlib.use("Agg")
 
+# Safe cache_data wrapper (show_spinner=False keeps reruns completely silent & smooth)
+st_cache_data = getattr(st, "cache_data", lambda **kw: (lambda fn: fn))
+
 # ---------------------------------------------------------------------------
 # Institutional Branding, Citation & Constants
 # ---------------------------------------------------------------------------
@@ -347,11 +350,36 @@ EXCEL_GRID_HTML = r"""<!DOCTYPE html>
     return out;
   }
 
+  function isNumericStr(s) {
+    if (!s) return false;
+    const n = Number(s);
+    return !Number.isNaN(n) && Number.isFinite(n);
+  }
+
+  function effectiveSignature(rows) {
+    const eff = [];
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      if (colCount === 2) {
+        if (isNumericStr(row[0]) && isNumericStr(row[1])) {
+          eff.push([row[0], row[1]]);
+        }
+      } else if (colCount === 3) {
+        if (isNumericStr(row[1])) {
+          eff.push([row[0], row[1], row[2]]);
+        }
+      } else {
+        eff.push(row);
+      }
+    }
+    return JSON.stringify(eff);
+  }
+
   function emitIfChanged() {
     const rows = collectRows();
-    const serialized = JSON.stringify(rows);
-    if (serialized !== lastSentJson) {
-      lastSentJson = serialized;
+    const sig = effectiveSignature(rows);
+    if (sig !== lastSentJson) {
+      lastSentJson = sig;
       sendMsg("streamlit:setComponentValue", { value: rows, dataType: "json" });
     }
   }
@@ -534,7 +562,7 @@ EXCEL_GRID_HTML = r"""<!DOCTYPE html>
       for (let r = 0; r < totalRows; r++) {
         appendRow(initialRows[r] || Array(colCount).fill(""));
       }
-      lastSentJson = JSON.stringify(collectRows());
+      lastSentJson = effectiveSignature(collectRows());
       syncHeight();
     }
   });
@@ -591,11 +619,16 @@ def inject_custom_css() -> None:
     st.markdown(
         """
         <style>
-            /* Hide sidebar and suppress ghosted/stale duplicate widgets during reruns */
+            /* Hide sidebar only */
             [data-testid="stSidebar"],
-            [data-testid="collapsedControl"],
-            [data-stale="true"] {
+            [data-testid="collapsedControl"] {
                 display: none !important;
+            }
+            /* Prevent Streamlit rerun dimming, white flashes, and scroll-to-top jumps */
+            [data-stale="true"],
+            [data-stale="true"] * {
+                opacity: 1 !important;
+                transition: none !important;
             }
             /* Prevent Streamlit top toolbar from overlapping the official header */
             .block-container {
@@ -1678,7 +1711,14 @@ def generate_calibration_pdf(
     # 2. Summary Box
     _draw_pdf_summary_box(pdf, calib_name, wavelength_nm, reg)
 
-    # 3. Calibration Standards Table (& Unknown Sample Results Table if entered)
+    # 3. High-Resolution Calibration Curve Graph FIRST (centered w=165, safe page-break check)
+    if pdf.get_y() > 155:
+        pdf.add_page()
+    _draw_pdf_section_heading(pdf, "Standard Calibration Curve")
+    pdf.image(io.BytesIO(plot_png_bytes), x=22.5, w=165)
+    pdf.ln(4.0)
+
+    # 4. Calibration Standards Table (& Unknown Sample Results Table if entered)
     _draw_pdf_section_heading(pdf, f"Calibration Standards ({conc_unit} vs. Absorbance)")
     std_rows = [[f"{float(xv):.2f}", f"{float(yv):.4f}"] for xv, yv in zip(x_vals, y_vals)]
     _draw_pdf_table(
@@ -1707,13 +1747,6 @@ def generate_calibration_pdf(
             unk_rows.append(fmt_row)
         _draw_pdf_table(pdf, headers=headers, rows=unk_rows, col_widths=col_w, highlight_col_idx=final_col_idx)
         pdf.ln(4.0)
-
-    # 4. High-Resolution Calibration Curve Graph (centered w=165, safe page-break check)
-    if pdf.get_y() > 165:
-        pdf.add_page()
-    _draw_pdf_section_heading(pdf, "Standard Calibration Curve")
-    pdf.image(io.BytesIO(plot_png_bytes), x=22.5, w=165)
-    pdf.ln(4.0)
 
     # 5. Citation & 6. Acknowledgements
     _draw_pdf_citation_and_ack(pdf)
@@ -1752,6 +1785,12 @@ def generate_linearity_pdf(
         ],
     )
 
+    if pdf.get_y() > 155:
+        pdf.add_page()
+    _draw_pdf_section_heading(pdf, "Residual Plot")
+    pdf.image(io.BytesIO(res_png_bytes), x=22.5, w=165)
+    pdf.ln(4.0)
+
     _draw_pdf_section_heading(pdf, "Point-by-Point Linearity & Residual Table")
     headers = list(diag_df.columns)
     col_w = [pdf.CONTENT_W / len(headers)] * len(headers)
@@ -1765,12 +1804,6 @@ def generate_linearity_pdf(
                 fmt_row.append(str(v))
         rows.append(fmt_row)
     _draw_pdf_table(pdf, headers=headers, rows=rows, col_widths=col_w)
-    pdf.ln(4.0)
-
-    if pdf.get_y() > 165:
-        pdf.add_page()
-    _draw_pdf_section_heading(pdf, "Residual Plot")
-    pdf.image(io.BytesIO(res_png_bytes), x=22.5, w=165)
     pdf.ln(4.0)
 
     _draw_pdf_citation_and_ack(pdf)
@@ -1797,6 +1830,13 @@ def generate_unknowns_pdf(
     _draw_pdf_header(pdf, "Unknown Sample Concentration Report")
     _draw_pdf_intro_box(pdf)
     _draw_pdf_summary_box(pdf, calib_name, wavelength_nm, reg)
+
+    if plot_png_bytes is not None:
+        if pdf.get_y() > 155:
+            pdf.add_page()
+        _draw_pdf_section_heading(pdf, "Reference Calibration Curve")
+        pdf.image(io.BytesIO(plot_png_bytes), x=22.5, w=165)
+        pdf.ln(4.0)
 
     _draw_pdf_section_heading(pdf, "Unknown Sample Results")
     if not unknown_results_df.empty:
@@ -1834,14 +1874,7 @@ def generate_unknowns_pdf(
         pdf.set_font("Helvetica", "I", 8.5)
         pdf.set_text_color(71, 85, 105)
         pdf.cell(0, 6, "No unknown sample readings were entered.", ln=True)
-
     pdf.ln(4.0)
-    if plot_png_bytes is not None:
-        if pdf.get_y() > 165:
-            pdf.add_page()
-        _draw_pdf_section_heading(pdf, "Reference Calibration Curve")
-        pdf.image(io.BytesIO(plot_png_bytes), x=22.5, w=165)
-        pdf.ln(4.0)
 
     _draw_pdf_citation_and_ack(pdf)
 
@@ -1873,6 +1906,54 @@ def init_session_state() -> None:
         }
     if "latest_unk_results" not in st.session_state:
         st.session_state["latest_unk_results"] = pd.DataFrame()
+
+
+@st_cache_data(show_spinner=False, max_entries=32)
+def _cached_calib_png_and_pdf(
+    x_tuple: Tuple[float, ...],
+    y_tuple: Tuple[float, ...],
+    calib_name: str,
+    conc_unit: str,
+    wavelength_nm: float,
+    show_ci_band: bool,
+    show_deviations: bool,
+    z_thresh: float,
+    pct_thresh: float,
+    unk_csv_key: str,
+) -> Tuple[bytes, bytes]:
+    x_arr = np.array(x_tuple, dtype=float)
+    y_arr = np.array(y_tuple, dtype=float)
+    reg_local = compute_linear_regression(
+        x_arr,
+        y_arr,
+        outlier_z_threshold=z_thresh,
+        rel_dev_threshold_pct=pct_thresh,
+    )
+    conc_col = f"Concentration ({conc_unit})"
+    fig = build_prism_calibration_figure(
+        x_vals=x_arr,
+        y_vals=y_arr,
+        reg=reg_local,
+        calib_name=calib_name,
+        x_label=conc_col,
+        wavelength_nm=wavelength_nm,
+        show_ci_band=show_ci_band,
+        show_deviations=show_deviations,
+    )
+    png_bytes = figure_to_png_bytes(fig, dpi=300)
+    plt.close(fig)
+    unk_df = pd.read_csv(io.StringIO(unk_csv_key)) if unk_csv_key else None
+    pdf_bytes = generate_calibration_pdf(
+        calib_name=calib_name,
+        conc_unit=conc_unit,
+        wavelength_nm=wavelength_nm,
+        reg=reg_local,
+        x_vals=x_arr,
+        y_vals=y_arr,
+        plot_png_bytes=png_bytes,
+        unknown_results_df=unk_df,
+    )
+    return png_bytes, pdf_bytes
 
 
 # ---------------------------------------------------------------------------
@@ -1982,30 +2063,21 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
             m2.metric("Y-Intercept (c)", f"{reg['intercept']:.5f}")
             m3.metric("R² Value", f"{r2:.5f}")
 
-            fig = build_prism_calibration_figure(
-                x_vals=x_vals,
-                y_vals=y_vals,
-                reg=reg,
-                calib_name=calib_name,
-                x_label=conc_col_name,
-                wavelength_nm=wavelength_nm,
-                show_ci_band=show_ci_band,
-                show_deviations=show_deviations,
-            )
-            plot_png_bytes = figure_to_png_bytes(fig, dpi=300)
-            st.pyplot(fig, use_container_width=True)
-            plt.close(fig)
-
-            calib_pdf_bytes = generate_calibration_pdf(
+            latest_unk = st.session_state.get("latest_unk_results")
+            unk_csv_key = latest_unk.to_csv(index=False) if (latest_unk is not None and not latest_unk.empty) else ""
+            plot_png_bytes, calib_pdf_bytes = _cached_calib_png_and_pdf(
+                x_tuple=tuple(float(v) for v in x_vals),
+                y_tuple=tuple(float(v) for v in y_vals),
                 calib_name=calib_name,
                 conc_unit=conc_unit,
-                wavelength_nm=wavelength_nm,
-                reg=reg,
-                x_vals=x_vals,
-                y_vals=y_vals,
-                plot_png_bytes=plot_png_bytes,
-                unknown_results_df=st.session_state.get("latest_unk_results"),
+                wavelength_nm=float(wavelength_nm),
+                show_ci_band=bool(show_ci_band),
+                show_deviations=bool(show_deviations),
+                z_thresh=float(st.session_state["z_thresh"]),
+                pct_thresh=float(st.session_state["pct_thresh"]),
+                unk_csv_key=unk_csv_key,
             )
+            st.image(plot_png_bytes, use_container_width=True)
 
             d1, d2 = st.columns(2)
             with d1:
