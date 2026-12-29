@@ -1666,26 +1666,26 @@ def _draw_pdf_header(
     pdf: KUDOPSReportPDF,
     report_title: str,
 ) -> None:
-    """1. Institutional Header Banner with Left Logo, Credits, and Right 20x20 mm QR Code."""
+    """1. Institutional Header Banner matching the Web Header (Centered Text, Left Logo, Right QR)."""
     logo_path = get_local_logo_path()
     header_qr_bytes = generate_qr_png_bytes(APP_URL, box_size=6, border=2)
     top_y = 15.0
-    banner_h = 31.0
+    banner_h = 31.5
     pdf.set_fill_color(27, 54, 93)
     pdf.rect(15, top_y, pdf.CONTENT_W, banner_h, style="F")
-    # Muted burgundy bottom accent rule
+    # Muted burgundy bottom accent rule matching web .official-header
     pdf.set_fill_color(139, 38, 53)
     pdf.rect(15, top_y + banner_h, pdf.CONTENT_W, 1.4, style="F")
 
-    text_x = 19.0
+    has_logo = False
     if logo_path is not None:
         try:
-            pdf.image(str(logo_path), x=18.0, y=top_y + 4.5, w=22.0, h=22.0)
-            text_x = 43.0
+            pdf.image(str(logo_path), x=18.0, y=top_y + 4.7, w=22.0, h=22.0)
+            has_logo = True
         except Exception:
-            text_x = 19.0
+            has_logo = False
 
-    right_edge = 192.0
+    has_qr = False
     if header_qr_bytes is not None:
         qr_x = 171.5
         qr_y = top_y + 3.2
@@ -1696,54 +1696,65 @@ def _draw_pdf_header(
         pdf.set_font("Helvetica", "", 5.8)
         pdf.set_text_color(226, 232, 240)
         pdf.cell(22.0, 3.2, "Scan Web App", align="C")
-        right_edge = 168.5
+        has_qr = True
 
-    text_w = right_edge - text_x
+    # Symmetric side clearance so centered text sits optically dead-center like the web header
+    side_pad = 27.0 if (has_logo or has_qr) else 6.0
+    text_x = 15.0 + side_pad
+    text_w = pdf.CONTENT_W - 2.0 * side_pad
 
     pdf.set_xy(text_x, top_y + 3.0)
     pdf.set_text_color(253, 230, 138)
-    pdf.set_font("Helvetica", "B", 7.4)
-    pdf.cell(text_w, 4.3, pdf_safe(DEPARTMENT_NAME), ln=True)
+    pdf.set_font("Helvetica", "B", 7.6)
+    pdf.cell(text_w, 4.4, pdf_safe(DEPARTMENT_NAME.upper()), align="C", ln=True)
 
     pdf.set_x(text_x)
     pdf.set_text_color(255, 255, 255)
-    title_font_size = 10.4 if len(report_title) > 26 else 11.4
-    pdf.set_font("Helvetica", "B", title_font_size)
-    pdf.cell(text_w, 6.2, pdf_safe(f"UV-Vis Calibrator Tool | {report_title}"), ln=True)
+    pdf.set_font("Helvetica", "B", 13.5)
+    pdf.cell(text_w, 6.8, pdf_safe("UV-Vis Calibrator Tool"), align="C", ln=True)
 
     pdf.set_x(text_x)
-    pdf.set_font("Helvetica", "B", 6.9)
+    pdf.set_font("Helvetica", "B", 7.4)
     pdf.set_text_color(226, 232, 240)
     pdf.cell(
         text_w,
-        4.5,
-        pdf_safe(f"Developed by: {DEVELOPER_NAME} | Guide: {GUIDE_NAME}"),
+        4.6,
+        pdf_safe(f"Developed by: {DEVELOPER_NAME}  |  Guide: {GUIDE_NAME}"),
+        align="C",
         ln=True,
     )
 
     pdf.set_x(text_x)
-    pdf.set_font("Helvetica", "", 6.9)
+    pdf.set_font("Helvetica", "", 6.7)
     pdf.set_text_color(203, 213, 225)
     pdf.cell(
         text_w,
-        4.3,
-        pdf_safe(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}   |   Web App: {APP_URL}"),
+        4.2,
+        pdf_safe(f"{report_title}  |  {datetime.now().strftime('%Y-%m-%d %H:%M')}  |  {APP_URL}"),
+        align="C",
         ln=True,
         link=APP_URL,
     )
 
-    pdf.set_y(top_y + banner_h + 5.5)
+    pdf.set_y(top_y + banner_h + 4.8)
 
 
 def _draw_pdf_intro_box(pdf: KUDOPSReportPDF) -> None:
-    """Introduction Box right below the institutional header (purely scientific purpose)."""
-    _draw_pdf_section_heading(pdf, "Introduction")
+    """Intro Card matching the Web .intro-card (Soft Slate Box + Oxford Navy Left Accent Bar)."""
+    box_y = pdf.get_y()
+    box_h = 15.5
     pdf.set_fill_color(248, 250, 252)
     pdf.set_draw_color(203, 213, 225)
+    pdf.rect(15.0, box_y, pdf.CONTENT_W, box_h, style="DF")
+    # Oxford Navy left accent bar matching web .intro-card
+    pdf.set_fill_color(27, 54, 93)
+    pdf.rect(15.0, box_y, 1.5, box_h, style="F")
+
+    pdf.set_xy(19.0, box_y + 2.4)
     pdf.set_font("Helvetica", "", 8.1)
     pdf.set_text_color(51, 65, 85)
-    pdf.multi_cell(pdf.CONTENT_W, 4.5, pdf_safe(APP_INTRO_TEXT), border=1, fill=True)
-    pdf.ln(4.0)
+    pdf.multi_cell(pdf.CONTENT_W - 6.5, 4.4, pdf_safe(APP_INTRO_TEXT))
+    pdf.set_y(box_y + box_h + 4.0)
 
 
 def _draw_pdf_table(
@@ -1827,53 +1838,71 @@ def _draw_pdf_summary_box(
 
 
 def _draw_pdf_citation_and_ack(pdf: KUDOPSReportPDF) -> None:
-    """5. How to Cite (APA 7th) & 6. Acknowledgements (Puneet, Dr. Arya, Email, LinkedIn)."""
-    if pdf.get_y() > 208:
+    """5. How to Cite (APA 7th) & 6. Acknowledgements styled identically to the Web Cards."""
+    if pdf.get_y() > 210:
         pdf.add_page()
     pdf.ln(2.0)
 
-    # 5. How to Cite (APA 7th Edition)
-    _draw_pdf_section_heading(pdf, "How to Cite This Tool (APA 7th Edition)")
+    # 5. How to Cite (APA 7th Edition) — Navy header bar + Gold accent + Soft Slate box (matches web .cite-header)
+    cite_y = pdf.get_y()
+    pdf.set_fill_color(27, 54, 93)
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_font("Helvetica", "B", 8.8)
+    pdf.cell(pdf.CONTENT_W, 6.6, "  How to Cite This Tool (APA 7th Edition)", ln=True, fill=True)
+    # Gold accent rule
+    pdf.set_fill_color(180, 83, 9)
+    pdf.rect(15.0, cite_y + 6.6, pdf.CONTENT_W, 0.8, style="F")
+    pdf.set_y(cite_y + 7.4)
+
     pdf.set_fill_color(248, 250, 252)
     pdf.set_draw_color(203, 213, 225)
-    pdf.set_font("Helvetica", "", 8.0)
+    pdf.set_font("Helvetica", "", 7.9)
     pdf.set_text_color(30, 41, 59)
-    pdf.multi_cell(pdf.CONTENT_W, 4.6, pdf_safe(APA_CITATION), border=1, fill=True)
+    pdf.multi_cell(pdf.CONTENT_W, 4.4, pdf_safe(APA_CITATION), border=1, fill=True)
     pdf.ln(4.0)
 
-    # 6. Acknowledgements + Exclusive Author Contact (No App URL or QR Code here)
-    if pdf.get_y() > 232:
+    # 6. Acknowledgements Card — Soft Slate box + Burgundy left accent bar + Compact single-row Author Contact
+    if pdf.get_y() > 236:
         pdf.add_page()
-    _draw_pdf_section_heading(pdf, "Acknowledgements")
 
     box_y = pdf.get_y()
-    text_w = 174.0
+    box_h = 25.0
+    text_w = pdf.CONTENT_W - 6.5
 
     pdf.set_fill_color(248, 250, 252)
     pdf.set_draw_color(203, 213, 225)
-    box_h = 24.5
-    pdf.rect(15, box_y, pdf.CONTENT_W, box_h, style="DF")
+    pdf.rect(15.0, box_y, pdf.CONTENT_W, box_h, style="DF")
+    # Muted burgundy left accent bar matching web .ack-box
+    pdf.set_fill_color(139, 38, 53)
+    pdf.rect(15.0, box_y, 1.5, box_h, style="F")
 
-    pdf.set_xy(18, box_y + 2.6)
-    pdf.set_font("Helvetica", "", 8.1)
+    pdf.set_xy(19.0, box_y + 2.2)
+    pdf.set_font("Helvetica", "B", 9.0)
+    pdf.set_text_color(27, 54, 93)
+    pdf.cell(text_w, 4.6, "Acknowledgements", ln=True)
+
+    pdf.set_x(19.0)
+    pdf.set_font("Helvetica", "", 8.0)
     pdf.set_text_color(51, 65, 85)
-    pdf.multi_cell(text_w, 4.4, pdf_safe(ACK_PDF_TEXT))
+    pdf.multi_cell(text_w, 4.1, pdf_safe(ACK_PDF_TEXT))
 
-    pdf.set_xy(18, box_y + 13.0)
-    pdf.set_font("Helvetica", "B", 7.9)
-    pdf.set_text_color(27, 54, 93)
-    pdf.cell(text_w, 4.2, pdf_safe(f"Author Contact: {DEVELOPER_NAME}"), ln=True)
+    # Subtle separator line above compact Author Contact row
+    sep_y = box_y + 17.5
+    pdf.set_draw_color(203, 213, 225)
+    pdf.line(19.0, sep_y, 192.0, sep_y)
 
-    pdf.set_xy(18, box_y + 17.6)
-    pdf.set_font("Helvetica", "B", 7.7)
+    pdf.set_xy(19.0, sep_y + 1.4)
+    pdf.set_font("Helvetica", "B", 7.8)
+    pdf.set_text_color(30, 41, 59)
+    pdf.cell(48, 4.4, pdf_safe(f"Author Contact: {DEVELOPER_NAME}"))
     pdf.set_text_color(27, 54, 93)
-    pdf.cell(12, 4.4, "Email: ")
-    pdf.set_font("Helvetica", "U", 7.7)
+    pdf.cell(11, 4.4, "Email: ")
+    pdf.set_font("Helvetica", "U", 7.8)
     pdf.cell(44, 4.4, pdf_safe(AUTHOR_EMAIL), link=f"mailto:{AUTHOR_EMAIL}")
-    pdf.set_font("Helvetica", "B", 7.7)
-    pdf.cell(16, 4.4, "LinkedIn: ")
-    pdf.set_font("Helvetica", "U", 7.7)
-    pdf.cell(text_w - 72, 4.4, pdf_safe(AUTHOR_LINKEDIN), link=AUTHOR_LINKEDIN)
+    pdf.set_font("Helvetica", "B", 7.8)
+    pdf.cell(15, 4.4, "LinkedIn: ")
+    pdf.set_font("Helvetica", "U", 7.8)
+    pdf.cell(54, 4.4, pdf_safe(AUTHOR_LINKEDIN), link=AUTHOR_LINKEDIN)
 
     pdf.set_y(box_y + box_h + 2.0)
 
