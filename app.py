@@ -56,11 +56,8 @@ APA_CITATION = (
 GRAPH_ATTRIBUTION_TEXT = (
     f"Developed by {DEVELOPER_NAME} | KUDOPS, {INSTITUTION_NAME} - UV Calibrator"
 )
-COPYRIGHT_LINE_1 = (
-    f"© {COPYRIGHT_YEAR} {DEVELOPER_NAME} & {GUIDE_NAME} | "
-    f"{DEPARTMENT_NAME}, {INSTITUTION_NAME}."
-)
-COPYRIGHT_LINE_2 = "All Rights Reserved. Generated for academic and research use."
+COPYRIGHT_LINE_1 = f"© {COPYRIGHT_YEAR} {DEVELOPER_NAME} & {GUIDE_NAME}"
+COPYRIGHT_LINE_2 = ""
 
 # Purely scientific & institutional intro (no personal contact details)
 APP_INTRO_TEXT = (
@@ -704,17 +701,16 @@ def inject_custom_css() -> None:
                 align-self: center;
             }
             .ku-header-logo {
-                width: 108px;
-                height: 108px;
+                width: 96px;
+                height: 96px;
                 flex-shrink: 0;
                 display: block;
             }
             .ku-header-logo-raster {
                 object-fit: contain;
-                border-radius: 50%;
-                background: #FFFFFF;
-                padding: 5px;
-                border: 2.5px solid #B45309;
+                background: transparent;
+                padding: 0;
+                border: none;
                 box-sizing: border-box;
             }
             .header-inst {
@@ -966,38 +962,44 @@ def inject_custom_css() -> None:
                 font-size: 0.96rem;
                 font-weight: 700;
             }
-            /* Acknowledgements & Author Contact Card */
+            /* Compact Acknowledgements & Author Contact Card */
             .ack-box {
-                margin-top: 1.25rem;
+                margin-top: 0.95rem;
                 background-color: #F8FAFC;
                 border: 1px solid #CBD5E1;
                 border-left: 4px solid #8B2635;
                 border-radius: 8px;
-                padding: 1.0rem 1.25rem;
+                padding: 0.75rem 1.05rem;
             }
             .ack-box h4 {
-                margin: 0 0 0.42rem 0;
+                margin: 0 0 0.28rem 0;
                 color: #1B365D;
-                font-size: 1.02rem;
+                font-size: 0.96rem;
                 font-weight: 700;
             }
             .ack-box p {
                 margin: 0;
                 color: #334155;
-                font-size: 0.89rem;
-                line-height: 1.58;
+                font-size: 0.85rem;
+                line-height: 1.48;
                 text-align: justify;
             }
             .ack-contact {
-                margin-top: 0.7rem;
-                padding-top: 0.55rem;
+                margin-top: 0.5rem;
+                padding-top: 0.42rem;
                 border-top: 1px dashed #CBD5E1;
-                font-size: 0.87rem;
+                font-size: 0.83rem;
                 color: #1E293B;
                 display: flex;
                 flex-wrap: wrap;
-                gap: 1.1rem;
+                gap: 0.45rem 1.05rem;
                 align-items: center;
+            }
+            .ack-links {
+                display: inline-flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 0.4rem 0.95rem;
             }
             .ack-contact a {
                 color: #1B365D;
@@ -1030,46 +1032,46 @@ def inject_custom_css() -> None:
                     padding-left: 0.65rem !important;
                     padding-right: 0.65rem !important;
                 }
-                /* Ultra-compact, neatly arranged Android header */
+                /* Uniform, formal, compact Android header: Logo left beside Dept + Title, Credits neatly aligned below */
                 .official-header {
                     display: grid !important;
-                    grid-template-columns: 50px 1fr !important;
+                    grid-template-columns: 54px 1fr !important;
                     grid-template-rows: auto auto auto !important;
-                    column-gap: 0.6rem !important;
-                    row-gap: 0.22rem !important;
+                    column-gap: 0.65rem !important;
+                    row-gap: 0.14rem !important;
                     align-items: center !important;
                     text-align: left !important;
-                    padding: 0.62rem 0.8rem !important;
+                    padding: 0.68rem 0.85rem !important;
                     margin-bottom: 0.55rem !important;
                     border-radius: 10px !important;
                 }
                 .header-logo-wrap {
                     grid-column: 1 !important;
-                    grid-row: 1 !important;
+                    grid-row: 1 / span 2 !important;
                     align-self: center !important;
                 }
                 .ku-header-logo {
-                    width: 48px !important;
-                    height: 48px !important;
+                    width: 52px !important;
+                    height: 52px !important;
                     margin: 0 !important;
                 }
                 .header-inst {
                     grid-column: 2 !important;
                     grid-row: 1 !important;
                     text-align: left !important;
-                    font-size: 0.70rem !important;
+                    font-size: 0.66rem !important;
                     line-height: 1.28 !important;
                     letter-spacing: 0.02em !important;
                     margin-bottom: 0 !important;
                 }
                 .header-title {
-                    grid-column: 1 / -1 !important;
+                    grid-column: 2 !important;
                     grid-row: 2 !important;
-                    font-size: 1.38rem !important;
-                    line-height: 1.12 !important;
-                    margin: 0.02rem 0 !important;
+                    font-size: 1.32rem !important;
+                    line-height: 1.15 !important;
+                    margin: 0.04rem 0 0 0 !important;
                     padding: 0 !important;
-                    text-align: center !important;
+                    text-align: left !important;
                     white-space: nowrap !important;
                 }
                 .header-credits {
@@ -1078,13 +1080,13 @@ def inject_custom_css() -> None:
                     display: flex !important;
                     flex-direction: column !important;
                     align-items: flex-start !important;
-                    gap: 0.08rem !important;
+                    gap: 0.10rem !important;
                     text-align: left !important;
                     font-size: 0.72rem !important;
-                    line-height: 1.28 !important;
-                    margin-top: 0.12rem !important;
-                    padding-top: 0.24rem !important;
-                    border-top: 1px solid rgba(255, 255, 255, 0.16) !important;
+                    line-height: 1.30 !important;
+                    margin-top: 0.28rem !important;
+                    padding-top: 0.28rem !important;
+                    border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
                 }
                 .credit-sep {
                     display: none !important;
@@ -1188,16 +1190,32 @@ def inject_custom_css() -> None:
                     line-height: 1.45 !important;
                 }
                 .ack-box {
-                    padding: 0.8rem 0.9rem !important;
+                    padding: 0.62rem 0.78rem !important;
+                    margin-top: 0.75rem !important;
+                }
+                .ack-box h4 {
+                    font-size: 0.90rem !important;
+                    margin-bottom: 0.22rem !important;
                 }
                 .ack-box p {
-                    font-size: 0.82rem !important;
+                    font-size: 0.78rem !important;
+                    line-height: 1.42 !important;
                 }
                 .ack-contact {
-                    flex-direction: column;
-                    align-items: flex-start;
-                    gap: 0.4rem;
-                    font-size: 0.82rem !important;
+                    flex-direction: column !important;
+                    align-items: flex-start !important;
+                    gap: 0.28rem !important;
+                    margin-top: 0.42rem !important;
+                    padding-top: 0.36rem !important;
+                    font-size: 0.77rem !important;
+                }
+                .ack-links {
+                    display: flex !important;
+                    flex-wrap: nowrap !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
+                    width: 100% !important;
+                    gap: 0.5rem !important;
                 }
                 .footer-bar {
                     font-size: 0.74rem !important;
@@ -1619,10 +1637,9 @@ class KUDOPSReportPDF(FPDF):
         self.ln(1.8)
         self.set_font("Helvetica", "I", 7.0)
         self.set_text_color(71, 85, 105)
-        self.cell(self.CONTENT_W, 4.0, pdf_safe(COPYRIGHT_LINE_1), align="C", ln=True)
-        self.cell(145, 4.0, pdf_safe(COPYRIGHT_LINE_2), align="L")
+        self.cell(145, 4.5, pdf_safe(COPYRIGHT_LINE_1), align="L")
         self.set_font("Helvetica", "B", 7.2)
-        self.cell(35, 4.0, f"Page {self.page_no()} of {{nb}}", align="R")
+        self.cell(35, 4.5, f"Page {self.page_no()} of {{nb}}", align="R")
 
 
 def _draw_pdf_section_heading(pdf: KUDOPSReportPDF, title: str) -> None:
@@ -2461,7 +2478,7 @@ def main() -> None:
     calib_name = st.text_input(
         "Calibration / Drug Name",
         value="",
-        placeholder="Enter drug or analyte name (e.g., Paracetamol, Quercetin, Curcumin)...",
+        placeholder="Enter drug or analyte name (e.g., Paracetamol)",
         key="calib_drug_name_input",
     )
     safe_stem = "".join(c if c.isalnum() or c in "-_" else "_" for c in (calib_name.strip() or "UV_Calibration")).strip("_")
@@ -2659,13 +2676,14 @@ def main() -> None:
             <p>{ACK_WEB_TEXT}</p>
             <div class="ack-contact">
                 <span><strong>Author Contact:</strong> {DEVELOPER_NAME}</span>
-                <a href="mailto:{AUTHOR_EMAIL}">{EMAIL_SVG_ICON}{AUTHOR_EMAIL}</a>
-                <a href="{AUTHOR_LINKEDIN}" target="_blank">{LINKEDIN_SVG_ICON}LinkedIn Profile</a>
+                <div class="ack-links">
+                    <a href="mailto:{AUTHOR_EMAIL}">{EMAIL_SVG_ICON}{AUTHOR_EMAIL}</a>
+                    <a href="{AUTHOR_LINKEDIN}" target="_blank">{LINKEDIN_SVG_ICON}LinkedIn</a>
+                </div>
             </div>
         </div>
         <div class="footer-bar">
-            {COPYRIGHT_LINE_1}<br />
-            {COPYRIGHT_LINE_2}
+            {COPYRIGHT_LINE_1}
         </div>
         """,
         unsafe_allow_html=True,
