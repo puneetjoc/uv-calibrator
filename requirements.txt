@@ -3,3 +3,5 @@ numpy>=1.26.0
 pandas>=2.2.0
 matplotlib>=3.8.0
 fpdf2>=2.7.9
+qrcode>=7.4.2
+Pillow>=10.0.0
