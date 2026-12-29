@@ -71,9 +71,10 @@ APP_INTRO_TEXT = (
 )
 
 ACK_WEB_TEXT = (
-    "With gratitude to Almighty God, we sincerely thank the "
-    f"{DEPARTMENT_NAME}, {INSTITUTION_NAME}, for its supportive academic environment, "
-    f"and {GUIDE_NAME} for his valuable guidance and mentorship."
+    "With gratitude to Almighty God, we sincerely acknowledge the "
+    f"{DEPARTMENT_NAME}, {INSTITUTION_NAME}, for its supportive academic environment. "
+    f"This tool was developed by {DEVELOPER_NAME} under the guidance of {GUIDE_NAME}, "
+    f"with co-authorship from {COAUTHOR_NAME}."
 )
 
 ACK_PDF_TEXT = (
@@ -104,7 +105,7 @@ LINKEDIN_SVG_ICON = (
     "</svg>"
 )
 
-PREALLOCATED_ROWS = 12
+PREALLOCATED_ROWS = 6
 R2_EXCELLENT_THRESHOLD = 0.995
 R2_ACCEPTABLE_THRESHOLD = 0.980
 
@@ -535,6 +536,9 @@ def inject_custom_css() -> None:
                 width: 100% !important;
                 max-width: 100% !important;
             }
+            [data-testid="stDataEditor"] {
+                margin-top: 1.65rem !important;
+            }
             /* Mobile & small-screen responsive layout (Android / <= 768px) */
             @media (max-width: 768px) {
                 .block-container {
@@ -706,8 +710,8 @@ def compute_linear_regression(
 def make_blank_calib_df(rows: int = PREALLOCATED_ROWS) -> pd.DataFrame:
     return pd.DataFrame(
         {
-            "Concentration": pd.Series([None] * rows, dtype="float64"),
-            "Absorbance (AU)": pd.Series([None] * rows, dtype="float64"),
+            "Concentration": pd.Series([np.nan] * rows, dtype="float64"),
+            "Absorbance (AU)": pd.Series([np.nan] * rows, dtype="float64"),
         }
     )
 
@@ -715,9 +719,9 @@ def make_blank_calib_df(rows: int = PREALLOCATED_ROWS) -> pd.DataFrame:
 def make_blank_unknown_df(rows: int = PREALLOCATED_ROWS) -> pd.DataFrame:
     return pd.DataFrame(
         {
-            "Sample ID": pd.Series([None] * rows, dtype="object"),
-            "Absorbance (AU)": pd.Series([None] * rows, dtype="float64"),
-            "Dilution Factor": pd.Series([None] * rows, dtype="float64"),
+            "Sample ID": pd.Series([""] * rows, dtype="object"),
+            "Absorbance (AU)": pd.Series([np.nan] * rows, dtype="float64"),
+            "Dilution Factor": pd.Series([np.nan] * rows, dtype="float64"),
         }
     )
 
@@ -1473,10 +1477,10 @@ def render_calibration_fragment(calib_name: str, safe_stem: str) -> None:
 
         conc_col_name = f"Concentration ({conc_unit})"
 
-        # 12 pre-allocated blank rows with num_rows="fixed" -> zero page reload when typing/pasting
+        # 6 initial blank rows with num_rows="dynamic" inside @st.fragment
         edited_calib_df = st.data_editor(
             st.session_state["cal_init_df"],
-            num_rows="fixed",
+            num_rows="dynamic",
             hide_index=True,
             use_container_width=True,
             height=340,
@@ -1650,10 +1654,10 @@ def render_unknowns_fragment(calib_name: str, safe_stem: str) -> None:
             st.session_state["latest_unk_results"] = pd.DataFrame()
             st.rerun()
 
-    # 12 pre-allocated blank rows with num_rows="fixed" -> smooth Enter/Tab/Arrow navigation
+    # 6 initial blank rows with num_rows="dynamic" inside @st.fragment
     edited_unk_df = st.data_editor(
         st.session_state["unk_init_df"],
-        num_rows="fixed",
+        num_rows="dynamic",
         hide_index=True,
         use_container_width=True,
         height=320,
@@ -1772,11 +1776,6 @@ def main() -> None:
             <div class="header-text">
                 <div class="header-inst">{DEPARTMENT_NAME} &nbsp;·&nbsp; {INSTITUTION_NAME}</div>
                 <h1 class="header-title">UV-Vis Calibrator</h1>
-                <div class="header-credits">
-                    <strong>Developed by:</strong> {DEVELOPER_NAME} &nbsp;|&nbsp;
-                    <strong>Guide:</strong> {GUIDE_NAME} &nbsp;|&nbsp;
-                    <strong>Co-Author:</strong> {COAUTHOR_NAME}
-                </div>
             </div>
         </div>
         <div class="intro-card">
