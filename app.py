@@ -68,8 +68,8 @@ APP_INTRO_TEXT = (
 
 ACK_WEB_TEXT = (
     "With gratitude to Almighty God, we thank the "
-    f"{DEPARTMENT_NAME}, {INSTITUTION_NAME}, and {GUIDE_NAME} "
-    "for their guidance and academic support in developing this tool."
+    "Department of Pharmaceutical Sciences, Bhimtal, Kumaun University, "
+    f"and {GUIDE_NAME} for their guidance and academic support in developing this tool."
 )
 
 ACK_PDF_TEXT = ACK_WEB_TEXT
@@ -997,18 +997,20 @@ def inject_custom_css() -> None:
             }
             /* Compact Acknowledgements & Author Contact Card */
             .ack-box {
-                margin-top: 0.95rem;
+                margin-top: 0.85rem;
                 background-color: #F8FAFC;
                 border: 1px solid #CBD5E1;
                 border-left: 4px solid #8B2635;
                 border-radius: 8px;
-                padding: 0.75rem 1.05rem;
+                padding: 0.58rem 0.95rem;
             }
             .ack-box h4 {
-                margin: 0 0 0.28rem 0;
+                margin: 0 0 0.14rem 0;
                 color: #1B365D;
-                font-size: 0.96rem;
+                font-size: 0.84rem;
                 font-weight: 700;
+                line-height: 1.2;
+                letter-spacing: 0.01em;
             }
             .ack-box p {
                 margin: 0;
@@ -1065,10 +1067,10 @@ def inject_custom_css() -> None:
                     padding-left: 0.65rem !important;
                     padding-right: 0.65rem !important;
                 }
-                /* Compact Android header: Centered single-line Dept + centered Title on left, Logo on right with clean margin, centered Credits below */
+                /* Compact Android header: Logo on left with clean margin, centered single-line Dept + centered Title on right, centered Credits below */
                 .official-header {
                     display: grid !important;
-                    grid-template-columns: 1fr auto !important;
+                    grid-template-columns: auto 1fr !important;
                     grid-template-rows: auto auto auto !important;
                     column-gap: 0.45rem !important;
                     row-gap: 0.12rem !important;
@@ -1079,11 +1081,11 @@ def inject_custom_css() -> None:
                     border-radius: 10px !important;
                 }
                 .header-logo-wrap {
-                    grid-column: 2 !important;
+                    grid-column: 1 !important;
                     grid-row: 1 / span 2 !important;
-                    justify-self: end !important;
+                    justify-self: start !important;
                     align-self: center !important;
-                    margin: 2px 3px 2px 2px !important;
+                    margin: 2px 2px 2px 3px !important;
                 }
                 .ku-header-logo {
                     width: clamp(44px, 12.5vw, 56px) !important;
@@ -1091,7 +1093,7 @@ def inject_custom_css() -> None:
                     margin: 0 !important;
                 }
                 .header-inst {
-                    grid-column: 1 !important;
+                    grid-column: 2 !important;
                     grid-row: 1 !important;
                     text-align: center !important;
                     white-space: nowrap !important;
@@ -1101,7 +1103,7 @@ def inject_custom_css() -> None:
                     margin-bottom: 0 !important;
                 }
                 .header-title {
-                    grid-column: 1 !important;
+                    grid-column: 2 !important;
                     grid-row: 2 !important;
                     font-size: clamp(1.02rem, 5.0vw, 1.42rem) !important;
                     line-height: 1.15 !important;
@@ -1861,7 +1863,6 @@ def _draw_pdf_summary_box(
         ["Assay Type", "UV-Vis Spectrophotometry", "Analyte Name", analyte],
         ["Wavelength (lambda max)", f"{wavelength_nm:.1f} nm", "Standards (n)", str(reg["n"])],
         ["Regression Equation", reg["equation"], "R² Value", f"{r2:.5f} ({status})"],
-        ["Slope (m)", f"{reg['slope']:.5f}", "Y-Intercept (c)", f"{reg['intercept']:.5f}"],
     ]
     if extra_rows:
         rows.extend(extra_rows)
@@ -1904,7 +1905,7 @@ def _draw_pdf_citation_and_ack(pdf: KUDOPSReportPDF) -> None:
         pdf.add_page()
 
     box_y = pdf.get_y()
-    box_h = 25.0
+    box_h = 22.5
     text_w = pdf.CONTENT_W - 6.5
 
     pdf.set_fill_color(248, 250, 252)
@@ -1914,22 +1915,22 @@ def _draw_pdf_citation_and_ack(pdf: KUDOPSReportPDF) -> None:
     pdf.set_fill_color(139, 38, 53)
     pdf.rect(15.0, box_y, 1.5, box_h, style="F")
 
-    pdf.set_xy(19.0, box_y + 2.2)
-    pdf.set_font("Helvetica", "B", 9.0)
+    pdf.set_xy(19.0, box_y + 1.5)
+    pdf.set_font("Helvetica", "B", 8.1)
     pdf.set_text_color(27, 54, 93)
-    pdf.cell(text_w, 4.6, "Acknowledgements", ln=True)
+    pdf.cell(text_w, 3.6, "Acknowledgements", ln=True)
 
     pdf.set_x(19.0)
-    pdf.set_font("Helvetica", "", 8.0)
+    pdf.set_font("Helvetica", "", 7.8)
     pdf.set_text_color(51, 65, 85)
-    pdf.multi_cell(text_w, 4.1, pdf_safe(ACK_PDF_TEXT))
+    pdf.multi_cell(text_w, 3.9, pdf_safe(ACK_PDF_TEXT))
 
     # Subtle separator line above compact Author Contact row
-    sep_y = box_y + 17.5
+    sep_y = box_y + 15.6
     pdf.set_draw_color(203, 213, 225)
     pdf.line(19.0, sep_y, 192.0, sep_y)
 
-    pdf.set_xy(19.0, sep_y + 1.4)
+    pdf.set_xy(19.0, sep_y + 1.2)
     pdf.set_font("Helvetica", "B", 7.8)
     pdf.set_text_color(30, 41, 59)
     pdf.cell(48, 4.4, pdf_safe(f"Author Contact: {DEVELOPER_NAME}"))
@@ -1970,7 +1971,7 @@ def generate_calibration_pdf(
     # 3. High-Resolution Calibration Curve Graph FIRST (centered w=165, safe page-break check)
     if pdf.get_y() > 155:
         pdf.add_page()
-    _draw_pdf_section_heading(pdf, "Standard Calibration Curve")
+    _draw_pdf_section_heading(pdf, "GraphPad Prism Style Graph")
     pdf.image(io.BytesIO(plot_png_bytes), x=22.5, w=165)
     pdf.ln(4.0)
 
@@ -2090,7 +2091,7 @@ def generate_unknowns_pdf(
     if plot_png_bytes is not None:
         if pdf.get_y() > 155:
             pdf.add_page()
-        _draw_pdf_section_heading(pdf, "Reference Calibration Curve")
+        _draw_pdf_section_heading(pdf, "GraphPad Prism Style Graph")
         pdf.image(io.BytesIO(plot_png_bytes), x=22.5, w=165)
         pdf.ln(4.0)
 
