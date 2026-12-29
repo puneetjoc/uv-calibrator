@@ -1031,17 +1031,17 @@ def inject_custom_css() -> None:
                     padding-left: 0.65rem !important;
                     padding-right: 0.65rem !important;
                 }
-                /* Android header: Row 1 = Logo left + Dept right; Row 2 = UV-Vis Calibrator; Row 3 = Developed by / Guide lines */
+                /* Android compact header: Row 1 = Logo left + justified Dept/University; Row 2 = single-line UV-Vis Calibrator; Row 3 = credits */
                 .official-header {
                     display: grid !important;
-                    grid-template-columns: 58px 1fr !important;
+                    grid-template-columns: 56px 1fr !important;
                     grid-template-rows: auto auto auto !important;
-                    column-gap: 0.75rem !important;
-                    row-gap: 0.5rem !important;
+                    column-gap: 0.7rem !important;
+                    row-gap: 0.35rem !important;
                     align-items: center !important;
                     text-align: left !important;
-                    padding: 0.95rem 0.95rem !important;
-                    margin-bottom: 0.75rem !important;
+                    padding: 0.85rem 0.9rem !important;
+                    margin-bottom: 0.7rem !important;
                 }
                 .header-logo-wrap {
                     grid-column: 1 !important;
@@ -1049,27 +1049,29 @@ def inject_custom_css() -> None:
                     align-self: center !important;
                 }
                 .ku-header-logo {
-                    width: 56px !important;
-                    height: 56px !important;
+                    width: 54px !important;
+                    height: 54px !important;
                     margin: 0 !important;
                 }
                 .header-inst {
                     grid-column: 2 !important;
                     grid-row: 1 !important;
-                    text-align: left !important;
-                    font-size: 0.74rem !important;
-                    line-height: 1.38 !important;
-                    letter-spacing: 0.03em !important;
+                    text-align: justify !important;
+                    text-align-last: left !important;
+                    font-size: 0.73rem !important;
+                    line-height: 1.34 !important;
+                    letter-spacing: 0.025em !important;
                     margin-bottom: 0 !important;
                 }
                 .header-title {
                     grid-column: 1 / -1 !important;
                     grid-row: 2 !important;
-                    font-size: 1.62rem !important;
-                    line-height: 1.18 !important;
-                    margin: 0.1rem 0 !important;
-                    padding: 0.1rem 0 !important;
+                    font-size: 1.55rem !important;
+                    line-height: 1.15 !important;
+                    margin: 0.05rem 0 !important;
+                    padding: 0 !important;
                     text-align: center !important;
+                    white-space: nowrap !important;
                 }
                 .header-credits {
                     grid-column: 1 / -1 !important;
@@ -1077,11 +1079,11 @@ def inject_custom_css() -> None:
                     display: flex !important;
                     flex-direction: column !important;
                     align-items: flex-start !important;
-                    gap: 0.18rem !important;
+                    gap: 0.14rem !important;
                     text-align: left !important;
-                    font-size: 0.78rem !important;
-                    line-height: 1.38 !important;
-                    margin-top: 0 !important;
+                    font-size: 0.77rem !important;
+                    line-height: 1.34 !important;
+                    margin-top: 0.05rem !important;
                 }
                 .credit-sep {
                     display: none !important;
@@ -1095,33 +1097,38 @@ def inject_custom_css() -> None:
                     font-size: 0.81rem !important;
                     line-height: 1.48 !important;
                 }
-                /* Organized 3-column pill navigation tabs (zero clipping / no scroll arrow) */
+                /* Single-line mobile navigation tabs (zero wrapping, zero clipping) */
                 div[data-baseweb="tab-list"],
                 [data-testid="stTabs"] [role="tablist"] {
-                    display: grid !important;
-                    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-                    gap: 6px !important;
-                    border-bottom: none !important;
+                    display: flex !important;
+                    flex-direction: row !important;
+                    flex-wrap: nowrap !important;
+                    justify-content: space-between !important;
+                    align-items: center !important;
+                    gap: 4px !important;
+                    border-bottom: 1px solid #CBD5E1 !important;
                     padding-bottom: 4px !important;
                     margin-bottom: 0.7rem !important;
                     overflow: visible !important;
                 }
                 button[data-baseweb="tab"],
                 [data-testid="stTabs"] [role="tab"] {
-                    width: 100% !important;
+                    flex: 1 1 auto !important;
+                    width: auto !important;
                     min-width: 0 !important;
-                    padding: 7px 5px !important;
-                    border-radius: 8px !important;
-                    white-space: normal !important;
+                    padding: 6px 3px !important;
+                    border-radius: 7px !important;
+                    white-space: nowrap !important;
                     text-align: center !important;
                     justify-content: center !important;
                     line-height: 1.2 !important;
                 }
                 button[data-baseweb="tab"] p,
                 [data-testid="stTabs"] [role="tab"] p {
-                    font-size: 0.74rem !important;
+                    font-size: 0.65rem !important;
+                    letter-spacing: -0.015em !important;
                     line-height: 1.2 !important;
-                    white-space: normal !important;
+                    white-space: nowrap !important;
                     text-align: center !important;
                 }
                 /* Force all horizontal column blocks to stack cleanly at 100% width on mobile */
@@ -2435,7 +2442,7 @@ def main() -> None:
         <div class="official-header">
             <div class="header-logo-wrap">{logo_html}</div>
             <div class="header-inst">{DEPARTMENT_NAME} &nbsp;·&nbsp; {INSTITUTION_NAME}</div>
-            <h1 class="header-title">UV-Vis Calibrator</h1>
+            <div class="header-title">UV-Vis Calibrator</div>
             <div class="header-credits">
                 <span class="credit-item"><strong>Developed by:</strong> {DEVELOPER_NAME}</span>
                 <span class="credit-sep">&nbsp;|&nbsp;</span>
