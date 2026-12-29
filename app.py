@@ -47,7 +47,7 @@ COPYRIGHT_YEAR = 2026
 APP_URL = "https://kudops-uv-calibrator.streamlit.app"
 
 APA_CITATION = (
-    "Joshi, P., & Arya, R. K. K. (2026). UV-Vis Calibrator: Official Research "
+    "Joshi, P., & Arya, R. K. K. (2026). UV-Vis Calibrator Tool: Official Research "
     "Application for Spectrophotometry Calibration & Unknown Concentration Analysis "
     "(Version 1.0) [Computer software]. Department of Pharmaceutical Sciences (KUDOPS), "
     f"Kumaun University, Bhimtal. {APP_URL}"
@@ -61,10 +61,9 @@ COPYRIGHT_LINE_2 = ""
 
 # Purely scientific & institutional intro (no personal contact details)
 APP_INTRO_TEXT = (
-    f"An analytical UV-Vis spectrophotometry tool from KUDOPS, {INSTITUTION_NAME}, for "
-    "building publication-ready calibration curves, checking point-by-point linearity, "
-    "predicting absorbances, and calculating unknown sample concentrations with instant "
-    "high-resolution PNG and PDF exports."
+    "An analytical UV-Vis spectrophotometry tool for building publication-ready "
+    "calibration curves, checking point-by-point linearity, predicting absorbances, "
+    "and calculating unknown sample concentrations with instant high-resolution PNG and PDF exports."
 )
 
 ACK_WEB_TEXT = (
@@ -1054,31 +1053,31 @@ def inject_custom_css() -> None:
                 }
                 .header-logo-wrap {
                     grid-column: 1 !important;
-                    grid-row: 1 / span 2 !important;
+                    grid-row: 1 !important;
                     align-self: center !important;
                 }
                 .ku-header-logo {
-                    width: 52px !important;
-                    height: 52px !important;
+                    width: 48px !important;
+                    height: 48px !important;
                     margin: 0 !important;
                 }
                 .header-inst {
                     grid-column: 2 !important;
                     grid-row: 1 !important;
                     text-align: left !important;
-                    font-size: 0.66rem !important;
-                    line-height: 1.28 !important;
+                    font-size: 0.70rem !important;
+                    line-height: 1.30 !important;
                     letter-spacing: 0.02em !important;
                     margin-bottom: 0 !important;
                 }
                 .header-title {
-                    grid-column: 2 !important;
+                    grid-column: 1 / -1 !important;
                     grid-row: 2 !important;
-                    font-size: 1.20rem !important;
+                    font-size: 1.38rem !important;
                     line-height: 1.15 !important;
-                    margin: 0.04rem 0 0 0 !important;
+                    margin: 0.12rem 0 0 0 !important;
                     padding: 0 !important;
-                    text-align: left !important;
+                    text-align: center !important;
                     white-space: nowrap !important;
                 }
                 .header-credits {
@@ -1704,7 +1703,7 @@ def _draw_pdf_header(
     pdf.set_xy(text_x, top_y + 3.0)
     pdf.set_text_color(253, 230, 138)
     pdf.set_font("Helvetica", "B", 7.4)
-    pdf.cell(text_w, 4.3, pdf_safe(f"{DEPARTMENT_NAME} - {INSTITUTION_NAME}"), ln=True)
+    pdf.cell(text_w, 4.3, pdf_safe(DEPARTMENT_NAME), ln=True)
 
     pdf.set_x(text_x)
     pdf.set_text_color(255, 255, 255)
