@@ -28,9 +28,6 @@ except ImportError:
 
 matplotlib.use("Agg")
 
-# Compatibility decorator for @st.fragment (Streamlit >= 1.38)
-st_fragment = getattr(st, "fragment", lambda fn: fn)
-
 # ---------------------------------------------------------------------------
 # Institutional Branding, Citation & Constants
 # ---------------------------------------------------------------------------
@@ -105,7 +102,7 @@ LINKEDIN_SVG_ICON = (
     "</svg>"
 )
 
-PREALLOCATED_ROWS = 6
+GRID_ROWS = 10
 R2_EXCELLENT_THRESHOLD = 0.995
 R2_ACCEPTABLE_THRESHOLD = 0.980
 
@@ -257,17 +254,6 @@ def inject_custom_css() -> None:
                 word-break: normal;
                 overflow-wrap: break-word;
                 hyphens: none;
-            }
-            .header-credits {
-                margin-top: 0.5rem;
-                font-size: clamp(0.82rem, 2.2vw, 0.95rem);
-                color: #E2E8F0;
-                line-height: 1.48;
-                word-break: normal;
-                overflow-wrap: break-word;
-            }
-            .header-credits strong {
-                color: #FFFFFF;
             }
             /* Academic Intro Card Below Header */
             .intro-card {
@@ -531,13 +517,83 @@ def inject_custom_css() -> None:
                 font-size: 0.82rem;
                 line-height: 1.5;
             }
-            [data-testid="stDataFrame"],
-            [data-testid="stDataEditor"] {
+            [data-testid="stDataFrame"] {
                 width: 100% !important;
                 max-width: 100% !important;
             }
-            [data-testid="stDataEditor"] {
-                margin-top: 1.65rem !important;
+            /* Zero-Blink 10-Row Input Grid (st.form) */
+            [data-testid="stForm"] {
+                padding: 0 !important;
+                border: none !important;
+            }
+            [data-testid="stForm"] [data-testid="stVerticalBlock"] {
+                gap: 0.25rem !important;
+            }
+            [data-testid="stForm"] [data-testid="stNumberInput"] input,
+            [data-testid="stForm"] [data-testid="stTextInput"] input {
+                padding: 0.32rem 0.55rem !important;
+                min-height: 2.05rem !important;
+                font-size: 0.89rem !important;
+                background-color: #FFFFFF !important;
+                border-radius: 6px !important;
+            }
+            [data-testid="stForm"] [data-testid="stNumberInputStepDown"],
+            [data-testid="stForm"] [data-testid="stNumberInputStepUp"] {
+                display: none !important;
+            }
+            .grid-header-cal {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.5rem;
+                background-color: #1B365D;
+                color: #FFFFFF;
+                font-weight: 700;
+                font-size: 0.86rem;
+                padding: 0.52rem 0.72rem;
+                border-radius: 8px 8px 0 0;
+                margin-top: 0.35rem;
+                margin-bottom: 0.2rem;
+            }
+            .grid-header-unk {
+                display: grid;
+                grid-template-columns: 1.2fr 1.1fr 0.9fr;
+                gap: 0.5rem;
+                background-color: #1B365D;
+                color: #FFFFFF;
+                font-weight: 700;
+                font-size: 0.86rem;
+                padding: 0.52rem 0.72rem;
+                border-radius: 8px 8px 0 0;
+                margin-top: 0.35rem;
+                margin-bottom: 0.2rem;
+            }
+            [data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"],
+            [data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-primaryFormSubmit"] {
+                background-color: #1B365D !important;
+                color: #FFFFFF !important;
+                border: 1px solid #1B365D !important;
+                border-radius: 8px !important;
+                font-weight: 600 !important;
+                margin-top: 0.45rem !important;
+                transition: background-color 0.15s ease !important;
+            }
+            [data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"]:hover,
+            [data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-primaryFormSubmit"]:hover {
+                background-color: #142847 !important;
+                border-color: #142847 !important;
+            }
+            [data-testid="stFormSubmitButton"] button[kind="secondaryFormSubmit"],
+            [data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-secondaryFormSubmit"] {
+                background-color: #FFFFFF !important;
+                color: #8B2635 !important;
+                border: 1px solid #8B2635 !important;
+                border-radius: 8px !important;
+                font-weight: 600 !important;
+                margin-top: 0.45rem !important;
+            }
+            [data-testid="stFormSubmitButton"] button[kind="secondaryFormSubmit"]:hover,
+            [data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-secondaryFormSubmit"]:hover {
+                background-color: #FDF2F4 !important;
             }
             /* Mobile & small-screen responsive layout (Android / <= 768px) */
             @media (max-width: 768px) {
@@ -593,6 +649,16 @@ def inject_custom_css() -> None:
                     min-width: 100% !important;
                     width: 100% !important;
                     flex: 1 1 100% !important;
+                }
+                [data-testid="stForm"] [data-testid="stHorizontalBlock"] {
+                    flex-wrap: nowrap !important;
+                    gap: 0.35rem !important;
+                }
+                [data-testid="stForm"] [data-testid="stHorizontalBlock"] > [data-testid="column"],
+                [data-testid="stForm"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+                    min-width: 0 !important;
+                    width: auto !important;
+                    flex: 1 1 0 !important;
                 }
                 [data-testid="stDownloadButton"] button,
                 [data-testid="stButton"] button {
@@ -707,34 +773,16 @@ def compute_linear_regression(
     }
 
 
-def make_blank_calib_df(rows: int = PREALLOCATED_ROWS) -> pd.DataFrame:
-    return pd.DataFrame(
-        {
-            "Concentration": pd.Series([np.nan] * rows, dtype="float64"),
-            "Absorbance (AU)": pd.Series([np.nan] * rows, dtype="float64"),
-        }
-    )
-
-
-def make_blank_unknown_df(rows: int = PREALLOCATED_ROWS) -> pd.DataFrame:
-    return pd.DataFrame(
-        {
-            "Sample ID": pd.Series([""] * rows, dtype="object"),
-            "Absorbance (AU)": pd.Series([np.nan] * rows, dtype="float64"),
-            "Dilution Factor": pd.Series([np.nan] * rows, dtype="float64"),
-        }
-    )
-
-
-def extract_xy(df: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray]:
-    if df is None or df.empty or df.shape[1] < 2:
+def extract_xy_from_pairs(pairs: List[Tuple[Optional[float], Optional[float]]]) -> Tuple[np.ndarray, np.ndarray]:
+    xs: List[float] = []
+    ys: List[float] = []
+    for c_val, a_val in pairs:
+        if c_val is not None and a_val is not None:
+            xs.append(round(float(c_val), 2))
+            ys.append(float(a_val))
+    if not xs:
         return np.array([]), np.array([])
-    x_s = pd.to_numeric(df.iloc[:, 0], errors="coerce")
-    y_s = pd.to_numeric(df.iloc[:, 1], errors="coerce")
-    mask = x_s.notna() & y_s.notna()
-    if not mask.any():
-        return np.array([]), np.array([])
-    return np.round(x_s[mask].to_numpy(dtype=float), 2), y_s[mask].to_numpy(dtype=float)
+    return np.array(xs, dtype=float), np.array(ys, dtype=float)
 
 
 def evaluate_unknown_samples(
@@ -1129,7 +1177,10 @@ def _draw_pdf_table(
                 pdf.set_font("Helvetica", "B", 8.0)
                 fill = True
             else:
-                pdf.set_fill_color(248, 250, 252) if is_alt else pdf.set_fill_color(255, 255, 255)
+                if is_alt:
+                    pdf.set_fill_color(248, 250, 252)
+                else:
+                    pdf.set_fill_color(255, 255, 255)
                 pdf.set_text_color(30, 41, 59)
                 pdf.set_font("Helvetica", "", 8.0)
                 fill = True
@@ -1414,13 +1465,13 @@ def generate_unknowns_pdf(
 
 
 # ---------------------------------------------------------------------------
-# Session State Initialization (12 Pre-Allocated Blank Rows — Fixed Mode)
+# Session State Initialization
 # ---------------------------------------------------------------------------
 def init_session_state() -> None:
-    if "cal_init_df" not in st.session_state:
-        st.session_state["cal_init_df"] = make_blank_calib_df(PREALLOCATED_ROWS)
-    if "unk_init_df" not in st.session_state:
-        st.session_state["unk_init_df"] = make_blank_unknown_df(PREALLOCATED_ROWS)
+    if "cal_reset_ver" not in st.session_state:
+        st.session_state["cal_reset_ver"] = 0
+    if "unk_reset_ver" not in st.session_state:
+        st.session_state["unk_reset_ver"] = 0
     if "z_thresh" not in st.session_state:
         st.session_state["z_thresh"] = 2.0
     if "pct_thresh" not in st.session_state:
@@ -1440,15 +1491,14 @@ def init_session_state() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Local Fragments (Cell Edits Update Locally Without Full-Page Reload)
+# Zero-Blink 10-Row Input Grids (st.form — No Reloads While Typing)
 # ---------------------------------------------------------------------------
-@st_fragment
-def render_calibration_fragment(calib_name: str, safe_stem: str) -> None:
+def render_calibration_section(calib_name: str, safe_stem: str) -> None:
     left_col, right_col = st.columns([0.95, 1.25], gap="large")
 
     with left_col:
         st.markdown('<div class="sec-heading">Calibration Standards</div>', unsafe_allow_html=True)
-        ctrl1, ctrl2, ctrl3 = st.columns([1.0, 1.0, 1.05], gap="small", vertical_alignment="bottom")
+        ctrl1, ctrl2 = st.columns([1.0, 1.0], gap="small", vertical_alignment="bottom")
         with ctrl1:
             conc_unit = st.selectbox(
                 "Conc. Unit",
@@ -1466,41 +1516,65 @@ def render_calibration_fragment(calib_name: str, safe_stem: str) -> None:
                 format="%.1f",
                 key="wavelength_nm_input",
             )
-        with ctrl3:
-            if st.button("Clear Table", use_container_width=True, key="btn_clear_calib"):
-                st.session_state["cal_init_df"] = make_blank_calib_df(PREALLOCATED_ROWS)
-                st.session_state.pop("cal_editor", None)
-                st.session_state["shared_cal_state"]["x_vals"] = np.array([])
-                st.session_state["shared_cal_state"]["y_vals"] = np.array([])
-                st.session_state["shared_cal_state"]["plot_png_bytes"] = None
-                st.rerun()
 
         conc_col_name = f"Concentration ({conc_unit})"
+        cal_ver = int(st.session_state["cal_reset_ver"])
 
-        # 6 initial blank rows with num_rows="dynamic" inside @st.fragment
-        edited_calib_df = st.data_editor(
-            st.session_state["cal_init_df"],
-            num_rows="dynamic",
-            hide_index=True,
-            use_container_width=True,
-            height=340,
-            column_order=["Concentration", "Absorbance (AU)"],
-            key="cal_editor",
-            column_config={
-                "Concentration": st.column_config.NumberColumn(
-                    conc_col_name,
-                    format="%.2f",
-                    step=0.50,
-                    required=False,
-                ),
-                "Absorbance (AU)": st.column_config.NumberColumn(
-                    "Absorbance (AU)",
-                    format="%.4f",
-                    step=0.0010,
-                    required=False,
-                ),
-            },
-        )
+        with st.form("calib_form", border=False):
+            st.markdown(
+                f"""
+                <div class="grid-header-cal">
+                    <div>{conc_col_name}</div>
+                    <div>Absorbance (AU)</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            calib_pairs: List[Tuple[Optional[float], Optional[float]]] = []
+            for i in range(GRID_ROWS):
+                c_col, a_col = st.columns(2, gap="small")
+                with c_col:
+                    c_val = st.number_input(
+                        f"Concentration Row {i + 1}",
+                        value=None,
+                        step=0.50,
+                        format="%.2f",
+                        placeholder="0.00",
+                        label_visibility="collapsed",
+                        key=f"cal_c_{i}_{cal_ver}",
+                    )
+                with a_col:
+                    a_val = st.number_input(
+                        f"Absorbance Row {i + 1}",
+                        value=None,
+                        step=0.0010,
+                        format="%.4f",
+                        placeholder="0.0000",
+                        label_visibility="collapsed",
+                        key=f"cal_a_{i}_{cal_ver}",
+                    )
+                calib_pairs.append((c_val, a_val))
+
+            b_upd, b_clr = st.columns(2, gap="small")
+            with b_upd:
+                _ = st.form_submit_button(
+                    "Update Curve",
+                    type="primary",
+                    use_container_width=True,
+                )
+            with b_clr:
+                cleared_cal = st.form_submit_button(
+                    "Clear Table",
+                    type="secondary",
+                    use_container_width=True,
+                )
+
+        if cleared_cal:
+            st.session_state["cal_reset_ver"] = cal_ver + 1
+            st.session_state["shared_cal_state"]["x_vals"] = np.array([])
+            st.session_state["shared_cal_state"]["y_vals"] = np.array([])
+            st.session_state["shared_cal_state"]["plot_png_bytes"] = None
+            st.rerun()
 
         opt1, opt2 = st.columns(2)
         with opt1:
@@ -1516,7 +1590,7 @@ def render_calibration_fragment(calib_name: str, safe_stem: str) -> None:
                 key="chk_show_deviations",
             )
 
-    x_vals, y_vals = extract_xy(edited_calib_df)
+    x_vals, y_vals = extract_xy_from_pairs(calib_pairs)
     reg = compute_linear_regression(
         x_vals,
         y_vals,
@@ -1605,7 +1679,9 @@ def render_calibration_fragment(calib_name: str, safe_stem: str) -> None:
                     key="dl_pdf_calib",
                 )
         else:
-            st.info("Enter at least 2 Concentration and Absorbance pairs in the table to generate the calibration curve.")
+            st.info(
+                "Enter at least 2 Concentration and Absorbance pairs and press Enter or click **Update Curve**."
+            )
 
     st.session_state["shared_cal_state"] = {
         "x_vals": x_vals,
@@ -1618,8 +1694,7 @@ def render_calibration_fragment(calib_name: str, safe_stem: str) -> None:
     }
 
 
-@st_fragment
-def render_unknowns_fragment(calib_name: str, safe_stem: str) -> None:
+def render_unknowns_section(calib_name: str, safe_stem: str) -> None:
     cal_state = st.session_state["shared_cal_state"]
     x_vals = cal_state["x_vals"]
     y_vals = cal_state["y_vals"]
@@ -1644,34 +1719,82 @@ def render_unknowns_fragment(calib_name: str, safe_stem: str) -> None:
     k3.metric("Y-Intercept (c)", f"{reg['intercept']:.5f}")
     k4.metric("R²", f"{reg['r_squared']:.5f}")
 
-    hdr_col, btn_col = st.columns([2.6, 1.4], vertical_alignment="bottom")
-    with hdr_col:
-        st.markdown('<div class="sec-heading">Unknown Samples</div>', unsafe_allow_html=True)
-    with btn_col:
-        if st.button("Clear Table", use_container_width=True, key="btn_clear_unknowns"):
-            st.session_state["unk_init_df"] = make_blank_unknown_df(PREALLOCATED_ROWS)
-            st.session_state.pop("unk_editor", None)
-            st.session_state["latest_unk_results"] = pd.DataFrame()
-            st.rerun()
+    st.markdown('<div class="sec-heading">Unknown Samples</div>', unsafe_allow_html=True)
+    unk_ver = int(st.session_state["unk_reset_ver"])
 
-    # 6 initial blank rows with num_rows="dynamic" inside @st.fragment
-    edited_unk_df = st.data_editor(
-        st.session_state["unk_init_df"],
-        num_rows="dynamic",
-        hide_index=True,
-        use_container_width=True,
-        height=320,
-        column_order=["Sample ID", "Absorbance (AU)", "Dilution Factor"],
-        key="unk_editor",
-        column_config={
-            "Sample ID": st.column_config.TextColumn("Sample ID"),
-            "Absorbance (AU)": st.column_config.NumberColumn("Absorbance (AU)", format="%.4f", step=0.0010),
-            "Dilution Factor": st.column_config.NumberColumn("Dilution Factor", format="%.2f", step=1.00),
-        },
-    )
+    with st.form("unk_form", border=False):
+        st.markdown(
+            """
+            <div class="grid-header-unk">
+                <div>Sample ID</div>
+                <div>Absorbance (AU)</div>
+                <div>Dilution Factor</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        unk_rows: List[Dict[str, Any]] = []
+        for i in range(GRID_ROWS):
+            u1, u2, u3 = st.columns([1.2, 1.1, 0.9], gap="small")
+            with u1:
+                sid = st.text_input(
+                    f"Sample ID Row {i + 1}",
+                    value="",
+                    placeholder=f"Sample-{i + 1}",
+                    label_visibility="collapsed",
+                    key=f"unk_id_{i}_{unk_ver}",
+                )
+            with u2:
+                u_abs = st.number_input(
+                    f"Unknown Absorbance Row {i + 1}",
+                    value=None,
+                    step=0.0010,
+                    format="%.4f",
+                    placeholder="0.0000",
+                    label_visibility="collapsed",
+                    key=f"unk_abs_{i}_{unk_ver}",
+                )
+            with u3:
+                u_df = st.number_input(
+                    f"Dilution Factor Row {i + 1}",
+                    value=1.0,
+                    min_value=0.01,
+                    step=1.0,
+                    format="%.2f",
+                    placeholder="1.00",
+                    label_visibility="collapsed",
+                    key=f"unk_df_{i}_{unk_ver}",
+                )
+            unk_rows.append(
+                {
+                    "Sample ID": sid,
+                    "Absorbance (AU)": u_abs,
+                    "Dilution Factor": u_df,
+                }
+            )
 
+        ub1, ub2 = st.columns(2, gap="small")
+        with ub1:
+            _ = st.form_submit_button(
+                "Calculate Unknowns",
+                type="primary",
+                use_container_width=True,
+            )
+        with ub2:
+            cleared_unk = st.form_submit_button(
+                "Clear Table",
+                type="secondary",
+                use_container_width=True,
+            )
+
+    if cleared_unk:
+        st.session_state["unk_reset_ver"] = unk_ver + 1
+        st.session_state["latest_unk_results"] = pd.DataFrame()
+        st.rerun()
+
+    unk_input_df = pd.DataFrame(unk_rows)
     unk_results_df = evaluate_unknown_samples(
-        edited_unk_df,
+        unk_input_df,
         reg=reg,
         conc_unit=conc_unit,
     )
@@ -1751,7 +1874,7 @@ def render_unknowns_fragment(calib_name: str, safe_stem: str) -> None:
                 key="dl_csv_unknowns",
             )
     else:
-        st.info("Enter unknown sample absorbance values above to calculate concentrations.")
+        st.info("Enter unknown sample absorbance values above and press Enter or click **Calculate Unknowns**.")
 
 
 # ---------------------------------------------------------------------------
@@ -1804,10 +1927,10 @@ def main() -> None:
     )
 
     # =======================================================================
-    # TAB 1: CALIBRATION CURVE (Fragment-Isolated)
+    # TAB 1: CALIBRATION CURVE
     # =======================================================================
     with tab_calib:
-        render_calibration_fragment(calib_name=calib_name, safe_stem=safe_stem)
+        render_calibration_section(calib_name=calib_name, safe_stem=safe_stem)
 
     # =======================================================================
     # TAB 2: LINEARITY & PREDICTOR
@@ -1967,10 +2090,10 @@ def main() -> None:
             )
 
     # =======================================================================
-    # TAB 3: UNKNOWN CALCULATOR (Fragment-Isolated)
+    # TAB 3: UNKNOWN CALCULATOR
     # =======================================================================
     with tab_unk:
-        render_unknowns_fragment(calib_name=calib_name, safe_stem=safe_stem)
+        render_unknowns_section(calib_name=calib_name, safe_stem=safe_stem)
 
     # --- How to Cite This Tool (APA 7th Edition) ---
     st.markdown(
