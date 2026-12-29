@@ -853,6 +853,12 @@ def inject_custom_css() -> None:
                 border: 1px solid #1B365D !important;
                 border-radius: 8px !important;
                 font-weight: 600 !important;
+                white-space: normal !important;
+                word-break: break-word !important;
+                height: auto !important;
+                min-height: 2.75rem !important;
+                line-height: 1.3 !important;
+                padding: 0.5rem 0.85rem !important;
                 transition: background-color 0.15s ease !important;
             }
             [data-testid="stDownloadButton"] button:hover {
@@ -1038,44 +1044,47 @@ def inject_custom_css() -> None:
                     padding-left: 0.65rem !important;
                     padding-right: 0.65rem !important;
                 }
-                /* Uniform, formal, compact Android header: Logo left beside Dept + Title, Credits neatly aligned below */
+                /* Compact Android header: Centered single-line Dept + centered Title on left, Logo on right with clean margin, centered Credits below */
                 .official-header {
                     display: grid !important;
-                    grid-template-columns: 54px 1fr !important;
+                    grid-template-columns: 1fr auto !important;
                     grid-template-rows: auto auto auto !important;
-                    column-gap: 0.65rem !important;
-                    row-gap: 0.14rem !important;
+                    column-gap: 0.45rem !important;
+                    row-gap: 0.12rem !important;
                     align-items: center !important;
-                    text-align: left !important;
-                    padding: 0.68rem 0.85rem !important;
+                    text-align: center !important;
+                    padding: 0.68rem 0.72rem !important;
                     margin-bottom: 0.55rem !important;
                     border-radius: 10px !important;
                 }
                 .header-logo-wrap {
-                    grid-column: 1 !important;
-                    grid-row: 1 !important;
+                    grid-column: 2 !important;
+                    grid-row: 1 / span 2 !important;
+                    justify-self: end !important;
                     align-self: center !important;
+                    margin: 2px 3px 2px 2px !important;
                 }
                 .ku-header-logo {
-                    width: 48px !important;
-                    height: 48px !important;
+                    width: clamp(44px, 12.5vw, 56px) !important;
+                    height: clamp(44px, 12.5vw, 56px) !important;
                     margin: 0 !important;
                 }
                 .header-inst {
-                    grid-column: 2 !important;
+                    grid-column: 1 !important;
                     grid-row: 1 !important;
-                    text-align: left !important;
-                    font-size: 0.70rem !important;
-                    line-height: 1.30 !important;
-                    letter-spacing: 0.02em !important;
+                    text-align: center !important;
+                    white-space: nowrap !important;
+                    font-size: clamp(0.45rem, 2.25vw, 0.74rem) !important;
+                    line-height: 1.25 !important;
+                    letter-spacing: 0.01em !important;
                     margin-bottom: 0 !important;
                 }
                 .header-title {
-                    grid-column: 1 / -1 !important;
+                    grid-column: 1 !important;
                     grid-row: 2 !important;
-                    font-size: 1.38rem !important;
+                    font-size: clamp(1.02rem, 5.0vw, 1.42rem) !important;
                     line-height: 1.15 !important;
-                    margin: 0.12rem 0 0 0 !important;
+                    margin: 0.10rem 0 0 0 !important;
                     padding: 0 !important;
                     text-align: center !important;
                     white-space: nowrap !important;
@@ -1091,11 +1100,11 @@ def inject_custom_css() -> None:
                     gap: 0.28rem !important;
                     text-align: center !important;
                     white-space: nowrap !important;
-                    font-size: 0.57rem !important;
+                    font-size: clamp(0.50rem, 2.4vw, 0.68rem) !important;
                     letter-spacing: -0.015em !important;
                     line-height: 1.25 !important;
-                    margin-top: 0.26rem !important;
-                    padding-top: 0.26rem !important;
+                    margin-top: 0.28rem !important;
+                    padding-top: 0.28rem !important;
                     border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
                 }
                 .credit-sep {
@@ -2300,7 +2309,7 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
             d1, d2 = st.columns(2)
             with d1:
                 st.download_button(
-                    label="📥 Download Graph (PNG, 300 DPI)",
+                    label="📥 Download Graph — GraphPad Prism Style (PNG, 300 DPI)",
                     data=plot_png_bytes,
                     file_name=f"{safe_stem}_curve.png",
                     mime="image/png",
