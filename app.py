@@ -30,32 +30,35 @@ except ImportError:
 matplotlib.use("Agg")
 
 # ---------------------------------------------------------------------------
-# Institutional Branding, URL & Constants
+# Institutional Branding, Contact Info & Constants
 # ---------------------------------------------------------------------------
 INSTITUTION_NAME = "Kumaun University, Nainital"
 DEPARTMENT_NAME = "Department of Pharmaceutical Sciences (KUDOPS)"
 DEVELOPER_NAME = "Puneet Joshi"
 GUIDE_NAME = "Dr. Rajeshwar Kamal Kant Arya"
-COAUTHOR_NAME = "Saksham Verma"
+COAUTHOR_NAME = "Saksham Verma"  # Displayed in website header only
+AUTHOR_EMAIL = "puneetjoc@gmail.com"
+AUTHOR_LINKEDIN = "https://www.linkedin.com/in/puneetjoc/"
 COPYRIGHT_YEAR = 2026
 
-# Replace with your deployed Streamlit Community Cloud URL after deployment
-APP_URL = "https://kudops-uv-calibrator.streamlit.app/"
+# Update with your deployed Streamlit Community Cloud URL
+APP_URL = "https://kudops-uv-calibrator.streamlit.app"
 
 GRAPH_ATTRIBUTION_TEXT = (
     f"Developed by {DEVELOPER_NAME} | KUDOPS, {INSTITUTION_NAME} - UV Calibrator"
 )
 COPYRIGHT_LINE_1 = (
-    f"© {COPYRIGHT_YEAR} {DEVELOPER_NAME}, {GUIDE_NAME} & {COAUTHOR_NAME} | "
+    f"© {COPYRIGHT_YEAR} {DEVELOPER_NAME} & {GUIDE_NAME} | "
     f"{DEPARTMENT_NAME}, {INSTITUTION_NAME}."
 )
 COPYRIGHT_LINE_2 = "All Rights Reserved. Generated for academic and research use."
 
-REPORT_INTRO_TEXT = (
+APP_INTRO_TEXT = (
     f"This analytical web application was developed by {DEVELOPER_NAME} under the guidance of "
-    f"{GUIDE_NAME} and co-authored by {COAUTHOR_NAME} at the {DEPARTMENT_NAME}, "
-    f"{INSTITUTION_NAME}. It is designed to construct UV-Vis calibration curves, evaluate "
-    "linearity, predict next calibration points, and determine unknown sample concentrations."
+    f"{GUIDE_NAME} at the {DEPARTMENT_NAME}, {INSTITUTION_NAME}. It enables pharmaceutical and "
+    "biochemical researchers to construct publication-ready UV-Vis calibration curves, evaluate "
+    "point-by-point linearity, predict absorbance for upcoming concentrations, and accurately "
+    "determine unknown sample concentrations with instant PDF and high-resolution PNG exports."
 )
 
 R2_EXCELLENT_THRESHOLD = 0.995
@@ -70,9 +73,6 @@ CONCENTRATION_UNITS: List[str] = [
     "µM",
     "% w/v",
 ]
-
-DEFAULT_CALIB_X = [2.00, 4.00, 6.00, 8.00, 10.00, 12.00]
-DEFAULT_CALIB_Y = [0.1180, 0.2310, 0.3490, 0.4620, 0.5780, 0.6910]
 
 # Exact two-tailed 95% Student-t critical values for df = 1..30 (Prism-style 95% CI bands)
 T_CRIT_95: Dict[int, float] = {
@@ -109,7 +109,7 @@ def get_ku_logo_html() -> str:
         )
 
     svg = """
-    <svg xmlns="http://www.w3.org/2000/svg" width="102" height="102" viewBox="0 0 120 120">
+    <svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#FFFFFF" stroke="#D4AF37" stroke-width="3.5"/>
       <circle cx="60" cy="60" r="49" fill="#0B2545" stroke="#DA251C" stroke-width="2.2"/>
       <circle cx="60" cy="60" r="43" fill="none" stroke="#D4AF37" stroke-width="1" stroke-dasharray="3,2"/>
@@ -138,7 +138,7 @@ def generate_qr_png_bytes(url: str) -> Optional[bytes]:
 
 
 # ---------------------------------------------------------------------------
-# Clean Institutional CSS (No Sidebar, Proper Top Clearance, Bold Pop-Out Tabs)
+# Modern, Responsive, Color-Highlighted CSS
 # ---------------------------------------------------------------------------
 def inject_custom_css() -> None:
     st.markdown(
@@ -155,23 +155,24 @@ def inject_custom_css() -> None:
                 padding-bottom: 2.2rem !important;
                 max-width: 1180px;
             }
+            /* Prominent Official Institutional Header */
             .official-header {
-                background: linear-gradient(135deg, #0B2545 0%, #133C55 60%, #1B4965 100%);
+                background: linear-gradient(135deg, #081E38 0%, #0F345B 55%, #1B5583 100%);
                 color: #FFFFFF;
-                padding: 1.25rem 1.6rem;
-                border-radius: 12px;
+                padding: 1.5rem 1.85rem;
+                border-radius: 14px;
                 border-bottom: 4px solid #D4AF37;
-                margin-bottom: 1.15rem;
-                box-shadow: 0 4px 16px rgba(11, 37, 69, 0.14);
+                margin-bottom: 0.95rem;
+                box-shadow: 0 8px 24px rgba(8, 30, 56, 0.18);
                 display: flex;
                 align-items: center;
-                gap: 1.35rem;
+                gap: 1.5rem;
                 box-sizing: border-box;
                 width: 100%;
             }
             .ku-header-logo {
-                width: 102px;
-                height: 102px;
+                width: 112px;
+                height: 112px;
                 flex-shrink: 0;
                 display: block;
             }
@@ -189,94 +190,185 @@ def inject_custom_css() -> None:
                 max-width: 100%;
             }
             .header-inst {
-                font-size: clamp(0.75rem, 2.5vw, 0.95rem);
+                font-size: clamp(0.84rem, 2.4vw, 1.05rem);
                 text-transform: uppercase;
                 letter-spacing: 0.06em;
-                color: #F3D98B;
+                color: #F6DE92;
                 font-weight: 700;
-                margin-bottom: 0.25rem;
+                margin-bottom: 0.3rem;
                 word-break: normal;
                 overflow-wrap: break-word;
                 hyphens: none;
             }
             .header-title {
-                font-size: clamp(1.35rem, 4.5vw, 2.2rem);
+                font-size: clamp(1.6rem, 4.8vw, 2.55rem);
                 font-weight: 800;
                 color: #FFFFFF;
                 margin: 0;
-                line-height: 1.2;
+                line-height: 1.15;
+                letter-spacing: -0.01em;
                 word-break: normal;
                 overflow-wrap: break-word;
                 hyphens: none;
             }
             .header-credits {
-                margin-top: 0.45rem;
-                font-size: clamp(0.78rem, 2.2vw, 0.90rem);
+                margin-top: 0.55rem;
+                font-size: clamp(0.84rem, 2.2vw, 0.98rem);
                 color: #E2EEF8;
-                line-height: 1.45;
+                line-height: 1.5;
                 word-break: normal;
                 overflow-wrap: break-word;
             }
             .header-credits strong {
                 color: #FFFFFF;
             }
-            /* Bold, pop-out navigation tabs */
-            .stTabs [data-baseweb="tab-list"] {
-                gap: 0.65rem;
-                background-color: #F1F5F9;
-                padding: 0.45rem;
-                border-radius: 10px;
+            /* Intro Card Below Header */
+            .intro-card {
+                background: linear-gradient(90deg, #F0F6FC 0%, #FFFFFF 100%);
                 border: 1px solid #CBD5E1;
-                margin-bottom: 0.9rem;
+                border-left: 5px solid #1B5583;
+                border-radius: 10px;
+                padding: 0.95rem 1.25rem;
+                margin-bottom: 1.15rem;
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            }
+            .intro-card p {
+                margin: 0;
+                font-size: 0.91rem;
+                color: #1E293B;
+                line-height: 1.58;
+                text-align: justify;
+            }
+            .intro-contact {
+                margin-top: 0.55rem;
+                padding-top: 0.48rem;
+                border-top: 1px dashed #CBD5E1;
+                font-size: 0.86rem;
+                color: #334155;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.9rem;
+                align-items: center;
+            }
+            .intro-contact a {
+                color: #0F4C81;
+                font-weight: 600;
+                text-decoration: none;
+            }
+            .intro-contact a:hover {
+                text-decoration: underline;
+            }
+            /* Full-Width Smooth Pill Navigation Tabs */
+            .stTabs [data-baseweb="tab-list"] {
+                display: flex !important;
+                width: 100% !important;
+                gap: 0.65rem;
+                background-color: #EEF3F8;
+                padding: 0.5rem;
+                border-radius: 14px;
+                border: 1px solid #CBD5E1;
+                margin-bottom: 1.05rem;
+                box-sizing: border-box;
             }
             .stTabs [data-baseweb="tab"] {
-                height: 46px;
-                border-radius: 8px;
-                padding: 0 1.25rem;
+                flex: 1 1 0 !important;
+                justify-content: center !important;
+                height: 48px;
+                border-radius: 11px !important;
+                padding: 0.45rem 1rem !important;
                 font-size: 0.98rem !important;
                 font-weight: 700 !important;
-                color: #1E293B;
-                background-color: #FFFFFF;
-                border: 1px solid #CBD5E1;
-                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+                color: #1E293B !important;
+                background-color: #FFFFFF !important;
+                border: 1px solid #D8E2EC !important;
+                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+                transition: all 0.22s ease !important;
+            }
+            .stTabs [data-baseweb="tab"]:hover {
+                background-color: #EBF4FF !important;
+                border-color: #63B3ED !important;
+                color: #0B2545 !important;
             }
             .stTabs [aria-selected="true"] {
-                background-color: #0B2545 !important;
+                background: linear-gradient(135deg, #0B2545 0%, #1B5583 100%) !important;
                 color: #FFFFFF !important;
                 border-color: #0B2545 !important;
-                box-shadow: 0 3px 10px rgba(11, 37, 69, 0.22) !important;
+                box-shadow: 0 4px 12px rgba(11, 37, 69, 0.26) !important;
             }
             .stTabs [data-baseweb="tab-highlight"] {
                 display: none !important;
             }
-            .eq-card {
-                background-color: #FFFFFF;
+            /* Color-Highlighted Metric Cards */
+            [data-testid="stMetric"] {
+                background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
                 border: 1px solid #CBD5E1;
-                border-left: 4px solid #0B2545;
-                border-radius: 8px;
-                padding: 0.80rem 1.0rem;
-                margin-bottom: 0.85rem;
+                border-top: 3.5px solid #1B5583;
+                border-radius: 10px;
+                padding: 0.72rem 0.95rem;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+            }
+            [data-testid="stMetricLabel"] {
+                color: #475569 !important;
+                font-weight: 600 !important;
+            }
+            [data-testid="stMetricValue"] {
+                color: #0B2545 !important;
+                font-weight: 800 !important;
+            }
+            /* Interactive Download & Action Buttons */
+            [data-testid="stDownloadButton"] button {
+                background: linear-gradient(135deg, #0F345B 0%, #1B5583 100%) !important;
+                color: #FFFFFF !important;
+                border: none !important;
+                border-radius: 9px !important;
+                font-weight: 600 !important;
+                box-shadow: 0 3px 8px rgba(15, 52, 91, 0.18) !important;
+                transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+            }
+            [data-testid="stDownloadButton"] button:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 5px 12px rgba(15, 52, 91, 0.26) !important;
+            }
+            [data-testid="stButton"] button {
+                border-radius: 9px !important;
+                font-weight: 600 !important;
+                border: 1px solid #CBD5E1 !important;
+                background-color: #FFF5F5 !important;
+                color: #9B2C2C !important;
+            }
+            [data-testid="stButton"] button:hover {
+                background-color: #FED7D7 !important;
+                border-color: #FC8181 !important;
+            }
+            .eq-card {
+                background: linear-gradient(90deg, #F8FBFF 0%, #FFFFFF 100%);
+                border: 1px solid #BFDBFE;
+                border-left: 5px solid #0B2545;
+                border-radius: 10px;
+                padding: 0.85rem 1.05rem;
+                margin-bottom: 0.9rem;
+                box-shadow: 0 2px 8px rgba(11, 37, 69, 0.06);
             }
             .eq-card .eq-title {
-                font-size: 0.74rem;
+                font-size: 0.75rem;
                 text-transform: uppercase;
                 letter-spacing: 0.06em;
-                color: #475569;
+                color: #1B5583;
                 font-weight: 700;
-                margin-bottom: 0.18rem;
+                margin-bottom: 0.2rem;
             }
             .eq-card .eq-formula {
-                font-size: 1.18rem;
-                font-weight: 700;
-                color: #0F172A;
+                font-size: 1.22rem;
+                font-weight: 800;
+                color: #0B2545;
                 font-family: "Courier New", monospace;
             }
             .status-badge {
                 display: inline-block;
-                padding: 0.26rem 0.70rem;
+                padding: 0.28rem 0.75rem;
                 border-radius: 999px;
                 font-size: 0.80rem;
-                font-weight: 600;
+                font-weight: 700;
             }
             .badge-green {
                 background-color: #E6F4EA;
@@ -294,61 +386,85 @@ def inject_custom_css() -> None:
                 border: 1px solid #F6AEA9;
             }
             .simple-box {
-                background-color: #F8FAFC;
-                border: 1px solid #CBD5E1;
+                background-color: #EFF6FF;
+                border: 1px solid #BFDBFE;
+                border-left: 4px solid #1D4ED8;
                 border-radius: 8px;
-                padding: 0.75rem 1.0rem;
+                padding: 0.78rem 1.0rem;
                 margin-bottom: 0.75rem;
-                font-size: 0.92rem;
-                color: #0F172A;
+                font-size: 0.94rem;
+                color: #1E3A8A;
             }
             .simple-box-warn {
                 background-color: #FEF7E0;
                 border: 1px solid #FDD663;
+                border-left: 4px solid #D97706;
                 border-radius: 8px;
-                padding: 0.75rem 1.0rem;
+                padding: 0.78rem 1.0rem;
                 margin-bottom: 0.75rem;
-                font-size: 0.92rem;
+                font-size: 0.94rem;
                 color: #8A4B00;
             }
             .simple-box-ok {
                 background-color: #E6F4EA;
                 border: 1px solid #A8DAB5;
+                border-left: 4px solid #137333;
                 border-radius: 8px;
-                padding: 0.75rem 1.0rem;
+                padding: 0.78rem 1.0rem;
                 margin-bottom: 0.75rem;
-                font-size: 0.92rem;
+                font-size: 0.94rem;
                 color: #137333;
             }
             .helper-note {
                 background-color: #F8FAFC;
-                border-left: 3px solid #1B4965;
-                padding: 0.65rem 0.95rem;
+                border-left: 4px solid #1B5583;
+                padding: 0.7rem 1.0rem;
                 border-radius: 6px;
-                font-size: 0.84rem;
+                font-size: 0.85rem;
                 color: #334155;
                 margin-bottom: 1.0rem;
-                line-height: 1.5;
+                line-height: 1.55;
+                text-align: justify;
             }
             .ack-box {
                 margin-top: 2.0rem;
-                background-color: #F8FAFC;
+                background: linear-gradient(90deg, #F8FAFC 0%, #FFFFFF 100%);
                 border: 1px solid #CBD5E1;
-                border-left: 4px solid #1E3F2A;
+                border-left: 5px solid #1E3F2A;
                 border-radius: 10px;
-                padding: 1.0rem 1.25rem;
+                padding: 1.05rem 1.3rem;
             }
             .ack-box h4 {
-                margin: 0 0 0.4rem 0;
+                margin: 0 0 0.45rem 0;
                 color: #0B2545;
-                font-size: 1.0rem;
+                font-size: 1.04rem;
                 font-weight: 700;
             }
             .ack-box p {
                 margin: 0;
                 color: #334155;
-                font-size: 0.88rem;
-                line-height: 1.55;
+                font-size: 0.89rem;
+                line-height: 1.58;
+                text-align: justify;
+            }
+            .ack-contact {
+                margin-top: 0.7rem;
+                padding-top: 0.55rem;
+                border-top: 1px dashed #CBD5E1;
+                font-size: 0.87rem;
+                color: #1E293B;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 1.0rem;
+                align-items: center;
+            }
+            .ack-contact a {
+                color: #0F4C81;
+                font-weight: 600;
+                text-decoration: none;
+            }
+            .ack-contact a:hover {
+                text-decoration: underline;
             }
             .footer-bar {
                 margin-top: 1.25rem;
@@ -359,26 +475,25 @@ def inject_custom_css() -> None:
                 font-size: 0.82rem;
                 line-height: 1.5;
             }
-            /* Prevent horizontal overflow on tables across all viewports */
+            /* Keep tables clean with no clipped borders */
             [data-testid="stDataFrame"],
             [data-testid="stDataEditor"] {
                 width: 100% !important;
                 max-width: 100% !important;
-                overflow-x: auto !important;
             }
             /* Mobile & small-screen responsive layout (Android / <= 768px) */
             @media (max-width: 768px) {
                 .block-container {
-                    padding-top: 3.2rem !important;
-                    padding-left: 0.75rem !important;
-                    padding-right: 0.75rem !important;
+                    padding-top: 3.1rem !important;
+                    padding-left: 0.7rem !important;
+                    padding-right: 0.7rem !important;
                 }
                 .official-header {
                     flex-direction: column;
                     text-align: center;
                     align-items: center;
                     padding: 1.2rem 1rem;
-                    gap: 0.75rem;
+                    gap: 0.7rem;
                 }
                 .ku-header-logo {
                     width: 68px !important;
@@ -388,18 +503,27 @@ def inject_custom_css() -> None:
                 .header-text {
                     width: 100%;
                 }
+                .intro-card {
+                    padding: 0.85rem 0.95rem;
+                }
+                .intro-contact, .ack-contact {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    gap: 0.35rem;
+                }
+                /* Distribute tabs smoothly across full width vertically on mobile */
                 .stTabs [data-baseweb="tab-list"] {
-                    flex-wrap: wrap;
-                    gap: 0.4rem;
-                    padding: 0.35rem;
+                    flex-direction: column !important;
+                    gap: 0.45rem;
+                    padding: 0.45rem;
                 }
                 .stTabs [data-baseweb="tab"] {
-                    flex: 1 1 auto;
-                    justify-content: center;
+                    width: 100% !important;
+                    flex: 1 1 100% !important;
                     height: auto;
-                    min-height: 40px;
-                    padding: 0.45rem 0.65rem;
-                    font-size: 0.85rem !important;
+                    min-height: 44px;
+                    padding: 0.55rem 0.8rem !important;
+                    font-size: 0.92rem !important;
                     white-space: normal;
                     text-align: center;
                 }
@@ -413,21 +537,15 @@ def inject_custom_css() -> None:
                     width: 100% !important;
                     flex: 1 1 100% !important;
                 }
-                [data-testid="stMetric"] {
-                    background-color: #F8FAFC;
-                    border: 1px solid #E2E8F0;
-                    border-radius: 8px;
-                    padding: 0.6rem 0.8rem;
-                }
                 [data-testid="stDownloadButton"] button,
                 [data-testid="stButton"] button {
                     width: 100% !important;
                     white-space: normal !important;
                     height: auto !important;
-                    min-height: 2.6rem;
+                    min-height: 2.7rem;
                 }
                 .eq-card .eq-formula {
-                    font-size: 1.02rem;
+                    font-size: 1.05rem;
                     overflow-wrap: break-word;
                 }
             }
@@ -473,7 +591,11 @@ def compute_linear_regression(
     residuals = y_vals - y_pred
 
     ss_res = float(np.sum(residuals ** 2))
-    r_squared = 1.0 if (s_yy == 0.0 and ss_res == 0.0) else (0.0 if s_yy == 0.0 else max(0.0, min(1.0, 1.0 - ss_res / s_yy)))
+    r_squared = (
+        1.0
+        if (s_yy == 0.0 and ss_res == 0.0)
+        else (0.0 if s_yy == 0.0 else max(0.0, min(1.0, 1.0 - ss_res / s_yy)))
+    )
 
     s_err = float(np.sqrt(ss_res / (n - 2))) if n > 2 else 0.0
     slope_se = s_err / float(np.sqrt(s_xx)) if n > 2 else 0.0
@@ -528,23 +650,35 @@ def compute_linear_regression(
     }
 
 
-def sanitize_two_col_df(df: Optional[pd.DataFrame], x_col: str, y_col: str = "Absorbance (AU)") -> pd.DataFrame:
-    if df is None or df.empty:
-        return pd.DataFrame({x_col: pd.Series(dtype="float64"), y_col: pd.Series(dtype="float64")})
-    trimmed = df.iloc[:, :2].copy()
-    trimmed.columns = [x_col, y_col]
-    trimmed[x_col] = pd.to_numeric(trimmed[x_col], errors="coerce").round(2)
-    trimmed[y_col] = pd.to_numeric(trimmed[y_col], errors="coerce")
-    return trimmed.reset_index(drop=True)
+def make_blank_calib_df(conc_col: str, rows: int = 2) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            conc_col: [np.nan] * rows,
+            "Absorbance (AU)": [np.nan] * rows,
+        },
+        dtype="float64",
+    )
+
+
+def make_blank_unknown_df(rows: int = 2) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "Sample ID": [""] * rows,
+            "Absorbance (AU)": pd.Series([np.nan] * rows, dtype="float64"),
+            "Dilution Factor": pd.Series([1.00] * rows, dtype="float64"),
+        }
+    )
 
 
 def extract_xy(df: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray]:
     if df is None or df.empty or df.shape[1] < 2:
         return np.array([]), np.array([])
-    clean = df.iloc[:, :2].dropna()
-    if clean.empty:
+    x_s = pd.to_numeric(df.iloc[:, 0], errors="coerce")
+    y_s = pd.to_numeric(df.iloc[:, 1], errors="coerce")
+    mask = x_s.notna() & y_s.notna()
+    if not mask.any():
         return np.array([]), np.array([])
-    return clean.iloc[:, 0].to_numpy(dtype=float), clean.iloc[:, 1].to_numpy(dtype=float)
+    return np.round(x_s[mask].to_numpy(dtype=float), 2), y_s[mask].to_numpy(dtype=float)
 
 
 def evaluate_unknown_samples(
@@ -561,12 +695,15 @@ def evaluate_unknown_samples(
 
     rows: List[Dict[str, Any]] = []
     for idx, row in unknown_df.iterrows():
-        sample_id = str(row.get("Sample ID", f"Sample-{idx + 1}")).strip() or f"Sample-{idx + 1}"
         abs_val = pd.to_numeric(row.get("Absorbance (AU)"), errors="coerce")
-        df_factor = pd.to_numeric(row.get("Dilution Factor", 1.0), errors="coerce")
-
         if pd.isna(abs_val):
             continue
+        raw_id = row.get("Sample ID", "")
+        sample_id = str(raw_id).strip() if (raw_id is not None and not pd.isna(raw_id)) else ""
+        if not sample_id:
+            sample_id = f"Sample-{idx + 1}"
+
+        df_factor = pd.to_numeric(row.get("Dilution Factor", 1.0), errors="coerce")
         df_factor = 1.0 if (pd.isna(df_factor) or df_factor <= 0) else float(df_factor)
         abs_val = float(abs_val)
 
@@ -727,7 +864,6 @@ def build_prism_calibration_figure(
     )
 
     fig.tight_layout(rect=[0, 0.06, 1, 1])
-    # Clean croppable attribution below the Concentration (X-axis) label — zero watermark over data
     fig.text(
         0.5,
         0.015,
@@ -791,7 +927,7 @@ def figure_to_png_bytes(fig: plt.Figure, dpi: int = 300) -> bytes:
 
 
 # ---------------------------------------------------------------------------
-# Section-Wise PDF Report Generator (Non-Overlapping Footer + Intro + QR Code)
+# Section-Wise PDF Report Generator (Non-Overlapping Footer + Intro + QR + Contact)
 # ---------------------------------------------------------------------------
 def pdf_safe(text: Any) -> str:
     s = str(text)
@@ -824,7 +960,7 @@ class KUDOPSReportPDF(FPDF):
         self.set_auto_page_break(auto=True, margin=22)
 
     def footer(self) -> None:
-        """Clean two-line footer with zero text overlap."""
+        """Clean two-line footer with zero overlap (Copyright: Puneet Joshi & Dr. Rajeshwar Kamal Kant Arya)."""
         self.set_y(-18)
         self.set_draw_color(200, 210, 220)
         self.line(10, self.get_y(), 200, self.get_y())
@@ -871,52 +1007,68 @@ def _draw_pdf_header_and_intro(
         0,
         4.8,
         pdf_safe(
-            f"Calibration: {calib_name}  |  Wavelength: {wavelength_nm:.1f} nm  |  "
+            f"Calibration: {calib_name.strip() or 'UV-Vis Calibration'}  |  Wavelength: {wavelength_nm:.1f} nm  |  "
             f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M')}"
         ),
         ln=True,
     )
 
-    # Credits line
+    # Credits line (Developer & Guide only in PDF reports)
     pdf.set_y(37.5)
     pdf.set_text_color(20, 35, 55)
     pdf.set_font("Helvetica", "B", 8.2)
     pdf.cell(
         0,
         5.2,
-        pdf_safe(f"Developed by: {DEVELOPER_NAME}   |   Guide: {GUIDE_NAME}   |   Co-Author: {COAUTHOR_NAME}"),
+        pdf_safe(f"Developed by: {DEVELOPER_NAME}   |   Guided by: {GUIDE_NAME}"),
         ln=True,
     )
 
-    # Intro paragraph + clickable website hyperlink + scannable QR code
+    # Intro paragraph + clickable Web App URL, Email, LinkedIn + scannable QR code
     box_top = pdf.get_y() + 1.0
     qr_bytes = generate_qr_png_bytes(APP_URL)
-    box_h = 27.0
+    box_h = 31.5
 
     pdf.set_fill_color(246, 249, 252)
     pdf.set_draw_color(203, 213, 225)
     pdf.rect(10, box_top, 190, box_h, style="DF")
 
-    text_w = 156.0 if qr_bytes is not None else 184.0
-    pdf.set_xy(13, box_top + 2.2)
-    pdf.set_font("Helvetica", "", 7.8)
+    text_w = 154.0 if qr_bytes is not None else 184.0
+    pdf.set_xy(13, box_top + 2.0)
+    pdf.set_font("Helvetica", "", 7.6)
     pdf.set_text_color(45, 58, 74)
-    pdf.multi_cell(text_w, 4.1, pdf_safe(REPORT_INTRO_TEXT))
+    pdf.multi_cell(text_w, 3.8, pdf_safe(APP_INTRO_TEXT))
 
+    # Links line 1: Web App URL
     pdf.set_xy(13, box_top + 20.5)
-    pdf.set_font("Helvetica", "B", 7.8)
+    pdf.set_font("Helvetica", "B", 7.5)
     pdf.set_text_color(11, 37, 69)
-    pdf.cell(24, 4.5, "Web App Link: ")
+    pdf.cell(17, 4.2, "Web App: ")
     pdf.set_text_color(26, 86, 219)
-    pdf.set_font("Helvetica", "U", 7.8)
-    pdf.cell(text_w - 24, 4.5, pdf_safe(APP_URL), link=APP_URL)
+    pdf.set_font("Helvetica", "U", 7.5)
+    pdf.cell(text_w - 17, 4.2, pdf_safe(APP_URL), link=APP_URL)
+
+    # Links line 2: Email & LinkedIn
+    pdf.set_xy(13, box_top + 25.2)
+    pdf.set_font("Helvetica", "B", 7.5)
+    pdf.set_text_color(11, 37, 69)
+    pdf.cell(12, 4.2, "Email: ")
+    pdf.set_text_color(26, 86, 219)
+    pdf.set_font("Helvetica", "U", 7.5)
+    pdf.cell(42, 4.2, pdf_safe(AUTHOR_EMAIL), link=f"mailto:{AUTHOR_EMAIL}")
+    pdf.set_font("Helvetica", "B", 7.5)
+    pdf.set_text_color(11, 37, 69)
+    pdf.cell(16, 4.2, "LinkedIn: ")
+    pdf.set_text_color(26, 86, 219)
+    pdf.set_font("Helvetica", "U", 7.5)
+    pdf.cell(text_w - 70, 4.2, pdf_safe(AUTHOR_LINKEDIN), link=AUTHOR_LINKEDIN)
 
     if qr_bytes is not None:
-        pdf.image(io.BytesIO(qr_bytes), x=173, y=box_top + 1.8, w=21, h=21)
-        pdf.set_xy(170, box_top + 22.8)
-        pdf.set_font("Helvetica", "", 6.2)
+        pdf.image(io.BytesIO(qr_bytes), x=172, y=box_top + 2.5, w=23, h=23)
+        pdf.set_xy(169, box_top + 26.2)
+        pdf.set_font("Helvetica", "", 6.3)
         pdf.set_text_color(71, 85, 105)
-        pdf.cell(27, 3.2, "Scan to open app", align="C")
+        pdf.cell(29, 3.2, "Scan to open app", align="C")
 
     pdf.set_y(box_top + box_h + 4.5)
 
@@ -961,7 +1113,8 @@ def generate_calibration_pdf(
     conc_unit: str,
     wavelength_nm: float,
     reg: Dict[str, Any],
-    calib_df: pd.DataFrame,
+    x_vals: np.ndarray,
+    y_vals: np.ndarray,
     plot_png_bytes: bytes,
 ) -> bytes:
     """Section 1 only PDF: Calibration Curve & Standards."""
@@ -1001,8 +1154,7 @@ def generate_calibration_pdf(
     pdf.set_text_color(11, 37, 69)
     pdf.cell(0, 6.5, f"Calibration Standards ({conc_unit} vs. Absorbance)", ln=True)
 
-    clean_std = calib_df.iloc[:, :2].dropna()
-    rows = [[f"{float(r[0]):.2f}", f"{float(r[1]):.4f}"] for r in clean_std.to_numpy()]
+    rows = [[f"{float(xv):.2f}", f"{float(yv):.4f}"] for xv, yv in zip(x_vals, y_vals)]
     _draw_pdf_table(
         pdf,
         headers=[f"Concentration ({conc_unit})", "Absorbance (AU)"],
@@ -1147,24 +1299,17 @@ def generate_unknowns_pdf(
 
 
 # ---------------------------------------------------------------------------
-# Session State Initialization
+# Session State Initialization (Starts Completely Blank — No Sample Data)
 # ---------------------------------------------------------------------------
 def init_session_state() -> None:
-    if "calib_df" not in st.session_state:
-        st.session_state["calib_df"] = pd.DataFrame(
-            {
-                "Concentration (µg/mL)": DEFAULT_CALIB_X,
-                "Absorbance (AU)": DEFAULT_CALIB_Y,
-            }
-        )
-    if "unknown_df" not in st.session_state:
-        st.session_state["unknown_df"] = pd.DataFrame(
-            {
-                "Sample ID": ["UNK-01", "UNK-02", "UNK-03"],
-                "Absorbance (AU)": [0.2850, 0.4120, 0.5200],
-                "Dilution Factor": [1.00, 10.00, 5.00],
-            }
-        )
+    if "calib_base_df" not in st.session_state:
+        st.session_state["calib_base_df"] = make_blank_calib_df("Concentration (µg/mL)", rows=2)
+    if "calib_editor_ver" not in st.session_state:
+        st.session_state["calib_editor_ver"] = 0
+    if "unknown_base_df" not in st.session_state:
+        st.session_state["unknown_base_df"] = make_blank_unknown_df(rows=2)
+    if "unknown_editor_ver" not in st.session_state:
+        st.session_state["unknown_editor_ver"] = 0
     if "z_thresh" not in st.session_state:
         st.session_state["z_thresh"] = 2.0
     if "pct_thresh" not in st.session_state:
@@ -1184,7 +1329,7 @@ def main() -> None:
     inject_custom_css()
     init_session_state()
 
-    # --- Official Kumaun University / KUDOPS Header ---
+    # --- Official Kumaun University / KUDOPS Header (Co-Author Shown Here Only) ---
     logo_html = get_ku_logo_html()
     st.markdown(
         f"""
@@ -1200,20 +1345,27 @@ def main() -> None:
                 </div>
             </div>
         </div>
+        <div class="intro-card">
+            <p>{APP_INTRO_TEXT}</p>
+            <div class="intro-contact">
+                <span>📧 <strong>Email:</strong> <a href="mailto:{AUTHOR_EMAIL}">{AUTHOR_EMAIL}</a></span>
+                <span>🔗 <strong>LinkedIn:</strong> <a href="{AUTHOR_LINKEDIN}" target="_blank">{AUTHOR_LINKEDIN}</a></span>
+            </div>
+        </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # --- Calibration / Drug Name Input ---
+    # --- Calibration / Drug Name Input (Starts Blank with Helpful Placeholder) ---
     calib_name = st.text_input(
         "Calibration / Drug Name",
-        value="Paracetamol",
-        placeholder="e.g., Paracetamol, Quercetin, Curcumin...",
+        value="",
+        placeholder="Enter drug or analyte name (e.g., Paracetamol, Quercetin, Curcumin)...",
         key="calib_drug_name_input",
     )
     safe_stem = "".join(c if c.isalnum() or c in "-_" else "_" for c in (calib_name.strip() or "UV_Calibration")).strip("_")
 
-    # --- Bold Pop-Out Tabs (Short, To-the-Point Labels) ---
+    # --- Full-Width Smooth Navigation Tabs ---
     tab_calib, tab_lin, tab_unk = st.tabs(
         [
             "📈 Calibration Curve",
@@ -1252,28 +1404,27 @@ def main() -> None:
                 st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
                 if st.button("Clear Table", use_container_width=True, key="btn_clear_calib"):
                     conc_col_tmp = f"Concentration ({conc_unit})"
-                    st.session_state["calib_df"] = pd.DataFrame(
-                        {
-                            conc_col_tmp: pd.Series(dtype="float64"),
-                            "Absorbance (AU)": pd.Series(dtype="float64"),
-                        }
-                    )
+                    st.session_state["calib_base_df"] = make_blank_calib_df(conc_col_tmp, rows=2)
+                    st.session_state["calib_editor_ver"] += 1
                     st.rerun()
 
             conc_col_name = f"Concentration ({conc_unit})"
-            st.session_state["calib_df"] = sanitize_two_col_df(
-                st.session_state["calib_df"],
-                x_col=conc_col_name,
-                y_col="Absorbance (AU)",
-            )
+            base_calib = st.session_state["calib_base_df"]
+            if list(base_calib.columns) != [conc_col_name, "Absorbance (AU)"]:
+                base_calib = base_calib.iloc[:, :2].copy()
+                base_calib.columns = [conc_col_name, "Absorbance (AU)"]
+                st.session_state["calib_base_df"] = base_calib
 
+            # Dynamic exact height -> zero vertical scrollbar; 2 columns -> zero horizontal scrollbar
+            calib_height = (len(base_calib) + 1) * 35 + 6
             edited_calib_df = st.data_editor(
-                st.session_state["calib_df"],
-                num_rows="dynamic",
+                base_calib,
+                num_rows="fixed",
                 hide_index=True,
                 use_container_width=True,
+                height=calib_height,
                 column_order=[conc_col_name, "Absorbance (AU)"],
-                key=f"calib_editor_{conc_unit}",
+                key=f"calib_editor_v{st.session_state['calib_editor_ver']}_{conc_unit}",
                 column_config={
                     conc_col_name: st.column_config.NumberColumn(
                         conc_col_name,
@@ -1289,10 +1440,21 @@ def main() -> None:
                     ),
                 },
             )
-            cleaned_calib_df = sanitize_two_col_df(edited_calib_df, conc_col_name, "Absorbance (AU)")
-            st.session_state["calib_df"] = cleaned_calib_df
 
-            # Graph display options (tick / untick)
+            # Auto-append a fresh blank row as soon as the last row has both Concentration & Absorbance filled
+            if not edited_calib_df.empty:
+                last_x = pd.to_numeric(edited_calib_df.iloc[-1, 0], errors="coerce")
+                last_y = pd.to_numeric(edited_calib_df.iloc[-1, 1], errors="coerce")
+                if pd.notna(last_x) and pd.notna(last_y):
+                    next_df = pd.concat(
+                        [edited_calib_df.iloc[:, :2].copy(), make_blank_calib_df(conc_col_name, rows=1)],
+                        ignore_index=True,
+                    )
+                    st.session_state["calib_base_df"] = next_df
+                    st.session_state["calib_editor_ver"] += 1
+                    st.rerun()
+
+            # Graph display checkboxes
             opt1, opt2 = st.columns(2)
             with opt1:
                 show_ci_band = st.checkbox(
@@ -1307,8 +1469,8 @@ def main() -> None:
                     key="chk_show_deviations",
                 )
 
-        # Compute live regression
-        x_vals, y_vals = extract_xy(cleaned_calib_df)
+        # Compute live regression directly from edited table (no feedback-loop mutation!)
+        x_vals, y_vals = extract_xy(edited_calib_df)
         reg = compute_linear_regression(
             x_vals,
             y_vals,
@@ -1370,7 +1532,8 @@ def main() -> None:
                     conc_unit=conc_unit,
                     wavelength_nm=wavelength_nm,
                     reg=reg,
-                    calib_df=cleaned_calib_df,
+                    x_vals=x_vals,
+                    y_vals=y_vals,
                     plot_png_bytes=plot_png_bytes,
                 )
 
@@ -1394,7 +1557,7 @@ def main() -> None:
                         key="dl_pdf_calib",
                     )
             else:
-                st.info("Enter at least 2 distinct concentration points to generate the calibration curve.")
+                st.info("Enter at least 2 Concentration and Absorbance pairs in the table to generate the calibration curve.")
 
     # =======================================================================
     # TAB 2: LINEARITY & PREDICTOR
@@ -1460,7 +1623,7 @@ def main() -> None:
                     f"""
                     <div class="simple-box">
                         <strong>Predicted Absorbance:</strong> {custom_next_y:.4f} AU
-                        <span style="color:#64748B;">(at {custom_next_x:.2f} {conc_unit})</span>
+                        <span style="color:#475569;">(at {custom_next_x:.2f} {conc_unit})</span>
                     </div>
                     """,
                     unsafe_allow_html=True,
@@ -1512,6 +1675,7 @@ def main() -> None:
                 live_diag_df,
                 use_container_width=True,
                 hide_index=True,
+                height=(len(live_diag_df) + 1) * 35 + 6,
                 column_config={
                     conc_col_name: st.column_config.NumberColumn(format="%.2f"),
                     "Observed Abs (AU)": st.column_config.NumberColumn(format="%.4f"),
@@ -1561,29 +1725,38 @@ def main() -> None:
                 st.markdown("#### Unknown Samples")
             with btn_col:
                 if st.button("Clear Table", use_container_width=True, key="btn_clear_unknowns"):
-                    st.session_state["unknown_df"] = pd.DataFrame(
-                        {
-                            "Sample ID": pd.Series(dtype="object"),
-                            "Absorbance (AU)": pd.Series(dtype="float64"),
-                            "Dilution Factor": pd.Series(dtype="float64"),
-                        }
-                    )
+                    st.session_state["unknown_base_df"] = make_blank_unknown_df(rows=2)
+                    st.session_state["unknown_editor_ver"] += 1
                     st.rerun()
 
+            base_unk = st.session_state["unknown_base_df"]
+            unk_height = (len(base_unk) + 1) * 35 + 6
             edited_unk_df = st.data_editor(
-                st.session_state["unknown_df"],
-                num_rows="dynamic",
+                base_unk,
+                num_rows="fixed",
                 hide_index=True,
                 use_container_width=True,
+                height=unk_height,
                 column_order=["Sample ID", "Absorbance (AU)", "Dilution Factor"],
-                key="unknown_samples_editor",
+                key=f"unknown_editor_v{st.session_state['unknown_editor_ver']}",
                 column_config={
                     "Sample ID": st.column_config.TextColumn("Sample ID"),
                     "Absorbance (AU)": st.column_config.NumberColumn("Absorbance (AU)", format="%.4f", step=0.0010),
                     "Dilution Factor": st.column_config.NumberColumn("Dilution Factor", format="%.2f", step=1.00),
                 },
             )
-            st.session_state["unknown_df"] = edited_unk_df
+
+            # Auto-append a fresh blank row when the last row has Absorbance filled
+            if not edited_unk_df.empty:
+                last_abs = pd.to_numeric(edited_unk_df.iloc[-1]["Absorbance (AU)"], errors="coerce")
+                if pd.notna(last_abs):
+                    next_unk = pd.concat(
+                        [edited_unk_df[["Sample ID", "Absorbance (AU)", "Dilution Factor"]].copy(), make_blank_unknown_df(rows=1)],
+                        ignore_index=True,
+                    )
+                    st.session_state["unknown_base_df"] = next_unk
+                    st.session_state["unknown_editor_ver"] += 1
+                    st.rerun()
 
             unk_results_df = evaluate_unknown_samples(
                 edited_unk_df,
@@ -1596,7 +1769,6 @@ def main() -> None:
                 final_col = f"Final Conc. ({conc_unit})"
                 dil_col = f"Diluted Conc. ({conc_unit})"
 
-                # Visually highlight Final Concentration so it pops out immediately
                 styled_unk = (
                     unk_results_df.style
                     .format(
@@ -1618,7 +1790,12 @@ def main() -> None:
                         },
                     )
                 )
-                st.dataframe(styled_unk, use_container_width=True, hide_index=True)
+                st.dataframe(
+                    styled_unk,
+                    use_container_width=True,
+                    hide_index=True,
+                    height=(len(unk_results_df) + 1) * 35 + 6,
+                )
 
                 valid_vals = pd.to_numeric(unk_results_df[final_col], errors="coerce").dropna()
                 if len(valid_vals) >= 1:
@@ -1660,19 +1837,23 @@ def main() -> None:
             else:
                 st.info("Enter unknown sample absorbance values above to calculate concentrations.")
 
-    # --- Official Acknowledgement Section & Copyright Footer ---
+    # --- Short, Justified Acknowledgements + Author Contact + Copyright Footer ---
     st.markdown(
         f"""
         <div class="ack-box">
             <h4>Acknowledgements</h4>
             <p>
-                We gratefully acknowledge the <strong>{DEPARTMENT_NAME}</strong>,
-                <strong>{INSTITUTION_NAME}</strong>, for providing the academic environment and
-                research facilities that inspired this tool. We express our sincere gratitude to
-                our research guide, <strong>{GUIDE_NAME}</strong>, for his continuous mentorship
-                and guidance, and acknowledge the collaborative contributions of co-author
-                <strong>{COAUTHOR_NAME}</strong> and fellow researchers at KUDOPS.
+                First and foremost, I express my deepest gratitude to Almighty God for granting the
+                strength, wisdom, and perseverance to build this tool. I sincerely thank the
+                <strong>{DEPARTMENT_NAME}</strong>, <strong>{INSTITUTION_NAME}</strong>, for the
+                supportive academic environment, and my research guide, <strong>{GUIDE_NAME}</strong>,
+                for his invaluable mentorship and constant encouragement.
             </p>
+            <div class="ack-contact">
+                <span>👤 <strong>Author Contact:</strong> {DEVELOPER_NAME}</span>
+                <span>📧 <a href="mailto:{AUTHOR_EMAIL}">{AUTHOR_EMAIL}</a></span>
+                <span>🔗 <a href="{AUTHOR_LINKEDIN}" target="_blank">LinkedIn Profile</a></span>
+            </div>
         </div>
         <div class="footer-bar">
             {COPYRIGHT_LINE_1}<br />
