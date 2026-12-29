@@ -64,11 +64,10 @@ COPYRIGHT_LINE_2 = "All Rights Reserved. Generated for academic and research use
 
 # Purely scientific & institutional intro (no personal contact details)
 APP_INTRO_TEXT = (
-    f"Developed at the {DEPARTMENT_NAME}, {INSTITUTION_NAME}, UV-Vis Calibrator is an "
-    "analytical web application designed for pharmaceutical and biochemical researchers to "
-    "construct publication-ready UV-Vis calibration curves, evaluate point-by-point linearity, "
-    "predict upcoming absorbance values, and determine unknown sample concentrations with "
-    "instant high-resolution PNG and PDF exports."
+    f"An analytical UV-Vis spectrophotometry tool from KUDOPS, {INSTITUTION_NAME}, for "
+    "building publication-ready calibration curves, checking point-by-point linearity, "
+    "predicting absorbances, and calculating unknown sample concentrations with instant "
+    "high-resolution PNG and PDF exports."
 )
 
 ACK_WEB_TEXT = (
@@ -1031,17 +1030,18 @@ def inject_custom_css() -> None:
                     padding-left: 0.65rem !important;
                     padding-right: 0.65rem !important;
                 }
-                /* Android compact header: Row 1 = Logo left + justified Dept/University; Row 2 = single-line UV-Vis Calibrator; Row 3 = credits */
+                /* Ultra-compact, neatly arranged Android header */
                 .official-header {
                     display: grid !important;
-                    grid-template-columns: 56px 1fr !important;
+                    grid-template-columns: 50px 1fr !important;
                     grid-template-rows: auto auto auto !important;
-                    column-gap: 0.7rem !important;
-                    row-gap: 0.35rem !important;
+                    column-gap: 0.6rem !important;
+                    row-gap: 0.22rem !important;
                     align-items: center !important;
                     text-align: left !important;
-                    padding: 0.85rem 0.9rem !important;
-                    margin-bottom: 0.7rem !important;
+                    padding: 0.62rem 0.8rem !important;
+                    margin-bottom: 0.55rem !important;
+                    border-radius: 10px !important;
                 }
                 .header-logo-wrap {
                     grid-column: 1 !important;
@@ -1049,26 +1049,25 @@ def inject_custom_css() -> None:
                     align-self: center !important;
                 }
                 .ku-header-logo {
-                    width: 54px !important;
-                    height: 54px !important;
+                    width: 48px !important;
+                    height: 48px !important;
                     margin: 0 !important;
                 }
                 .header-inst {
                     grid-column: 2 !important;
                     grid-row: 1 !important;
-                    text-align: justify !important;
-                    text-align-last: left !important;
-                    font-size: 0.73rem !important;
-                    line-height: 1.34 !important;
-                    letter-spacing: 0.025em !important;
+                    text-align: left !important;
+                    font-size: 0.70rem !important;
+                    line-height: 1.28 !important;
+                    letter-spacing: 0.02em !important;
                     margin-bottom: 0 !important;
                 }
                 .header-title {
                     grid-column: 1 / -1 !important;
                     grid-row: 2 !important;
-                    font-size: 1.55rem !important;
-                    line-height: 1.15 !important;
-                    margin: 0.05rem 0 !important;
+                    font-size: 1.38rem !important;
+                    line-height: 1.12 !important;
+                    margin: 0.02rem 0 !important;
                     padding: 0 !important;
                     text-align: center !important;
                     white-space: nowrap !important;
@@ -1079,23 +1078,25 @@ def inject_custom_css() -> None:
                     display: flex !important;
                     flex-direction: column !important;
                     align-items: flex-start !important;
-                    gap: 0.14rem !important;
+                    gap: 0.08rem !important;
                     text-align: left !important;
-                    font-size: 0.77rem !important;
-                    line-height: 1.34 !important;
-                    margin-top: 0.05rem !important;
+                    font-size: 0.72rem !important;
+                    line-height: 1.28 !important;
+                    margin-top: 0.12rem !important;
+                    padding-top: 0.24rem !important;
+                    border-top: 1px solid rgba(255, 255, 255, 0.16) !important;
                 }
                 .credit-sep {
                     display: none !important;
                 }
                 /* Compact intro card */
                 .intro-card {
-                    padding: 0.7rem 0.85rem !important;
-                    margin-bottom: 0.75rem !important;
+                    padding: 0.56rem 0.76rem !important;
+                    margin-bottom: 0.6rem !important;
                 }
                 .intro-card p {
-                    font-size: 0.81rem !important;
-                    line-height: 1.48 !important;
+                    font-size: 0.79rem !important;
+                    line-height: 1.42 !important;
                 }
                 /* Single-line mobile navigation tabs (zero wrapping, zero clipping) */
                 div[data-baseweb="tab-list"],
