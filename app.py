@@ -10,6 +10,7 @@ import io
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlencode
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -160,10 +161,14 @@ def get_ku_logo_html() -> str:
     return f'<img class="ku-header-logo" src="data:image/svg+xml;base64,{b64_svg}" alt="Kumaun University KUDOPS Crest" />'
 
 
-def generate_qr_png_bytes(url: str) -> Optional[bytes]:
+def generate_qr_png_bytes(
+    url: str,
+    box_size: int = 6,
+    border: int = 2,
+) -> Optional[bytes]:
     if not HAS_QRCODE:
         return None
-    qr = qrcode.QRCode(version=1, box_size=5, border=2)
+    qr = qrcode.QRCode(version=None, box_size=box_size, border=border)
     qr.add_data(url)
     qr.make(fit=True)
     img = qr.make_image(fill_color="#1B365D", back_color="#FFFFFF")
@@ -171,6 +176,46 @@ def generate_qr_png_bytes(url: str) -> Optional[bytes]:
     img.save(buf, format="PNG")
     buf.seek(0)
     return buf.getvalue()
+
+
+def build_share_url(
+    x_vals: np.ndarray,
+    y_vals: np.ndarray,
+    conc_unit: str,
+    wavelength_nm: float,
+    calib_name: str,
+) -> str:
+    params: Dict[str, str] = {
+        "x": ",".join(f"{float(v):.2f}" for v in x_vals),
+        "y": ",".join(f"{float(v):.4f}" for v in y_vals),
+        "unit": conc_unit,
+        "wl": f"{float(wavelength_nm):.1f}",
+    }
+    if calib_name.strip():
+        params["name"] = calib_name.strip()
+    return f"{APP_URL}?{urlencode(params)}"
+
+
+def render_qr_popover(share_url: str) -> None:
+    container = (
+        st.popover("📱 Download by QR", use_container_width=True)
+        if hasattr(st, "popover")
+        else st.expander("📱 Download by QR", expanded=False)
+    )
+    with container:
+        qr_bytes = generate_qr_png_bytes(share_url, box_size=8, border=2)
+        if qr_bytes is not None:
+            st.image(qr_bytes, width=220)
+            st.caption(
+                "Scan with your phone camera to open this exact calibration curve "
+                "and download the PDF report on your device."
+            )
+        else:
+            st.info(
+                "QR code preview requires the `qrcode` and `Pillow` packages "
+                "(automatically installed on Streamlit Community Cloud via requirements.txt)."
+            )
+        st.markdown(f"[Open direct calibration link]({share_url})")
 
 
 # ---------------------------------------------------------------------------
@@ -372,6 +417,17 @@ def inject_custom_css() -> None:
             }
             [data-testid="stButton"] button:hover {
                 background-color: #FDF2F4 !important;
+            }
+            [data-testid="stPopover"] button {
+                border-radius: 8px !important;
+                font-weight: 600 !important;
+                border: 1px solid #1B365D !important;
+                background-color: #F8FAFC !important;
+                color: #1B365D !important;
+                transition: background-color 0.15s ease !important;
+            }
+            [data-testid="stPopover"] button:hover {
+                background-color: #E2E8F0 !important;
             }
             .eq-card {
                 background-color: #F8FAFC;
@@ -666,6 +722,7 @@ def inject_custom_css() -> None:
                     flex: 1 1 0 !important;
                 }
                 [data-testid="stDownloadButton"] button,
+                [data-testid="stPopover"] button,
                 [data-testid="stButton"] button {
                     width: 100% !important;
                     white-space: normal !important;
@@ -1101,8 +1158,9 @@ def _draw_pdf_header(
     pdf: KUDOPSReportPDF,
     report_title: str,
 ) -> None:
-    """1. Institutional Header Banner with Credits (No email or LinkedIn in header)."""
+    """1. Institutional Header Banner with Left Logo, Credits, and Right 20x20 mm QR Code."""
     logo_path = get_local_logo_path()
+    header_qr_bytes = generate_qr_png_bytes(APP_URL, box_size=6, border=2)
     top_y = 15.0
     banner_h = 31.0
     pdf.set_fill_color(27, 54, 93)
@@ -1119,32 +1177,48 @@ def _draw_pdf_header(
         except Exception:
             text_x = 19.0
 
-    pdf.set_xy(text_x, top_y + 2.8)
+    right_edge = 192.0
+    if header_qr_bytes is not None:
+        qr_x = 171.5
+        qr_y = top_y + 3.2
+        pdf.set_fill_color(255, 255, 255)
+        pdf.rect(qr_x - 0.6, qr_y - 0.6, 21.2, 21.2, style="F")
+        pdf.image(io.BytesIO(header_qr_bytes), x=qr_x, y=qr_y, w=20.0, h=20.0)
+        pdf.set_xy(qr_x - 1.0, qr_y + 21.1)
+        pdf.set_font("Helvetica", "", 5.8)
+        pdf.set_text_color(226, 232, 240)
+        pdf.cell(22.0, 3.2, "Scan Web App", align="C")
+        right_edge = 168.5
+
+    text_w = right_edge - text_x
+
+    pdf.set_xy(text_x, top_y + 3.0)
     pdf.set_text_color(253, 230, 138)
-    pdf.set_font("Helvetica", "B", 7.8)
-    pdf.cell(195 - text_x, 4.4, pdf_safe(f"{DEPARTMENT_NAME} - {INSTITUTION_NAME}"), ln=True)
+    pdf.set_font("Helvetica", "B", 7.4)
+    pdf.cell(text_w, 4.3, pdf_safe(f"{DEPARTMENT_NAME} - {INSTITUTION_NAME}"), ln=True)
 
     pdf.set_x(text_x)
     pdf.set_text_color(255, 255, 255)
-    pdf.set_font("Helvetica", "B", 12.0)
-    pdf.cell(195 - text_x, 6.4, pdf_safe(f"UV-Vis Calibrator | {report_title}"), ln=True)
+    title_font_size = 10.4 if len(report_title) > 26 else 11.4
+    pdf.set_font("Helvetica", "B", title_font_size)
+    pdf.cell(text_w, 6.2, pdf_safe(f"UV-Vis Calibrator | {report_title}"), ln=True)
 
     pdf.set_x(text_x)
-    pdf.set_font("Helvetica", "B", 7.6)
+    pdf.set_font("Helvetica", "B", 6.9)
     pdf.set_text_color(226, 232, 240)
     pdf.cell(
-        195 - text_x,
-        4.6,
+        text_w,
+        4.5,
         pdf_safe(f"Developed by: {DEVELOPER_NAME} | Guide: {GUIDE_NAME} | Co-Author: {COAUTHOR_NAME}"),
         ln=True,
     )
 
     pdf.set_x(text_x)
-    pdf.set_font("Helvetica", "", 7.3)
+    pdf.set_font("Helvetica", "", 6.9)
     pdf.set_text_color(203, 213, 225)
     pdf.cell(
-        195 - text_x,
-        4.4,
+        text_w,
+        4.3,
         pdf_safe(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}   |   Web App: {APP_URL}"),
         ln=True,
         link=APP_URL,
@@ -1501,7 +1575,67 @@ def generate_unknowns_pdf(
 # ---------------------------------------------------------------------------
 # Session State Initialization
 # ---------------------------------------------------------------------------
+def parse_query_params_prefill() -> Dict[str, Any]:
+    prefill: Dict[str, Any] = {
+        "xs": [],
+        "ys": [],
+        "unit_idx": 0,
+        "wl": 272.0,
+        "name": "",
+    }
+    try:
+        qp = st.query_params
+    except Exception:
+        return prefill
+
+    raw_name = qp.get("name", "")
+    if isinstance(raw_name, list):
+        raw_name = raw_name[0] if raw_name else ""
+    prefill["name"] = str(raw_name).strip()
+
+    raw_unit = qp.get("unit", "")
+    if isinstance(raw_unit, list):
+        raw_unit = raw_unit[0] if raw_unit else ""
+    if str(raw_unit) in CONCENTRATION_UNITS:
+        prefill["unit_idx"] = CONCENTRATION_UNITS.index(str(raw_unit))
+
+    raw_wl = qp.get("wl", "")
+    if isinstance(raw_wl, list):
+        raw_wl = raw_wl[0] if raw_wl else ""
+    if raw_wl:
+        try:
+            wl_val = float(raw_wl)
+            if 190.0 <= wl_val <= 1100.0:
+                prefill["wl"] = wl_val
+        except ValueError:
+            pass
+
+    raw_x = qp.get("x", "")
+    raw_y = qp.get("y", "")
+    if isinstance(raw_x, list):
+        raw_x = raw_x[0] if raw_x else ""
+    if isinstance(raw_y, list):
+        raw_y = raw_y[0] if raw_y else ""
+    if raw_x and raw_y:
+        x_parts = [p.strip() for p in str(raw_x).split(",") if p.strip()]
+        y_parts = [p.strip() for p in str(raw_y).split(",") if p.strip()]
+        xs: List[float] = []
+        ys: List[float] = []
+        for xp, yp in zip(x_parts[:GRID_ROWS], y_parts[:GRID_ROWS]):
+            try:
+                xs.append(round(float(xp), 2))
+                ys.append(float(yp))
+            except ValueError:
+                continue
+        prefill["xs"] = xs
+        prefill["ys"] = ys
+    return prefill
+
+
 def init_session_state() -> None:
+    if "qp_prefill" not in st.session_state:
+        st.session_state["qp_prefill"] = parse_query_params_prefill()
+    prefill = st.session_state["qp_prefill"]
     if "cal_reset_ver" not in st.session_state:
         st.session_state["cal_reset_ver"] = 0
     if "unk_reset_ver" not in st.session_state:
@@ -1512,10 +1646,10 @@ def init_session_state() -> None:
         st.session_state["pct_thresh"] = 5.0
     if "shared_cal_state" not in st.session_state:
         st.session_state["shared_cal_state"] = {
-            "x_vals": np.array([]),
-            "y_vals": np.array([]),
-            "conc_unit": "µg/mL",
-            "wavelength_nm": 272.0,
+            "x_vals": np.array(prefill["xs"], dtype=float) if prefill["xs"] else np.array([]),
+            "y_vals": np.array(prefill["ys"], dtype=float) if prefill["ys"] else np.array([]),
+            "conc_unit": CONCENTRATION_UNITS[prefill["unit_idx"]],
+            "wavelength_nm": float(prefill["wl"]),
             "show_ci_band": True,
             "show_deviations": True,
             "plot_png_bytes": None,
@@ -1532,12 +1666,13 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
 
     with left_col:
         st.markdown('<div class="sec-heading">Calibration Standards</div>', unsafe_allow_html=True)
+        prefill = st.session_state["qp_prefill"]
         ctrl1, ctrl2 = st.columns([1.0, 1.0], gap="small", vertical_alignment="bottom")
         with ctrl1:
             conc_unit = st.selectbox(
                 "Conc. Unit",
                 options=CONCENTRATION_UNITS,
-                index=0,
+                index=int(prefill["unit_idx"]),
                 key="conc_unit_select",
             )
         with ctrl2:
@@ -1545,7 +1680,7 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
                 "λmax (nm)",
                 min_value=190.0,
                 max_value=1100.0,
-                value=272.0,
+                value=float(prefill["wl"]),
                 step=1.0,
                 format="%.1f",
                 key="wavelength_nm_input",
@@ -1566,11 +1701,13 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
             )
             calib_pairs: List[Tuple[Optional[float], Optional[float]]] = []
             for i in range(GRID_ROWS):
+                init_c = prefill["xs"][i] if (cal_ver == 0 and i < len(prefill["xs"])) else None
+                init_a = prefill["ys"][i] if (cal_ver == 0 and i < len(prefill["ys"])) else None
                 c_col, a_col = st.columns(2, gap="small")
                 with c_col:
                     c_val = st.number_input(
                         f"Concentration Row {i + 1}",
-                        value=None,
+                        value=init_c,
                         step=0.50,
                         format="%.2f",
                         placeholder="0.00",
@@ -1580,7 +1717,7 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
                 with a_col:
                     a_val = st.number_input(
                         f"Absorbance Row {i + 1}",
-                        value=None,
+                        value=init_a,
                         step=0.0010,
                         format="%.4f",
                         placeholder="0.0000",
@@ -1693,7 +1830,8 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
                 unknown_results_df=st.session_state.get("latest_unk_results"),
             )
 
-            d1, d2 = st.columns(2)
+            share_url = build_share_url(x_vals, y_vals, conc_unit, wavelength_nm, calib_name)
+            d1, d2, d3 = st.columns(3, gap="small")
             with d1:
                 st.download_button(
                     label="📥 Download Graph (PNG, 300 DPI)",
@@ -1712,6 +1850,8 @@ def render_calibration_section(calib_name: str, safe_stem: str) -> None:
                     use_container_width=True,
                     key="dl_pdf_calib",
                 )
+            with d3:
+                render_qr_popover(share_url)
         else:
             st.info(
                 "Enter at least 2 Concentration and Absorbance pairs and press Enter or click **Update Curve**."
@@ -1888,7 +2028,8 @@ def render_unknowns_section(calib_name: str, safe_stem: str) -> None:
             plot_png_bytes=plot_png_bytes,
         )
 
-        e1, e2 = st.columns(2)
+        share_url = build_share_url(x_vals, y_vals, conc_unit, wavelength_nm, calib_name)
+        e1, e2, e3 = st.columns(3, gap="small")
         with e1:
             st.download_button(
                 label="📄 Download Unknowns Report (PDF)",
@@ -1907,6 +2048,8 @@ def render_unknowns_section(calib_name: str, safe_stem: str) -> None:
                 use_container_width=True,
                 key="dl_csv_unknowns",
             )
+        with e3:
+            render_qr_popover(share_url)
     else:
         st.info("Enter unknown sample absorbance values above and press Enter or click **Calculate Unknowns**.")
 
@@ -1950,7 +2093,7 @@ def main() -> None:
     # --- Calibration / Drug Name Input ---
     calib_name = st.text_input(
         "Calibration / Drug Name",
-        value="",
+        value=str(st.session_state["qp_prefill"]["name"]),
         placeholder="Enter drug or analyte name (e.g., Paracetamol, Quercetin, Curcumin)...",
         key="calib_drug_name_input",
     )
