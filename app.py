@@ -1067,16 +1067,16 @@ def inject_custom_css() -> None:
                     padding-left: 0.65rem !important;
                     padding-right: 0.65rem !important;
                 }
-                /* Compact Android header: Logo on left with clean margin, centered single-line Dept + centered Title on right, centered Credits below */
+                /* Compact Android header: Symmetric 3-col grid (Logo left, optically dead-center single-line Dept + Title, matching right spacer), centered Credits below */
                 .official-header {
                     display: grid !important;
-                    grid-template-columns: auto 1fr !important;
+                    grid-template-columns: clamp(42px, 11.5vw, 54px) 1fr clamp(42px, 11.5vw, 54px) !important;
                     grid-template-rows: auto auto auto !important;
-                    column-gap: 0.45rem !important;
+                    column-gap: 0.25rem !important;
                     row-gap: 0.12rem !important;
                     align-items: center !important;
                     text-align: center !important;
-                    padding: 0.68rem 0.72rem !important;
+                    padding: 0.65rem 0.6rem !important;
                     margin-bottom: 0.55rem !important;
                     border-radius: 10px !important;
                 }
@@ -1085,19 +1085,20 @@ def inject_custom_css() -> None:
                     grid-row: 1 / span 2 !important;
                     justify-self: start !important;
                     align-self: center !important;
-                    margin: 2px 2px 2px 3px !important;
+                    margin: 0 !important;
                 }
                 .ku-header-logo {
-                    width: clamp(44px, 12.5vw, 56px) !important;
-                    height: clamp(44px, 12.5vw, 56px) !important;
+                    width: clamp(42px, 11.5vw, 54px) !important;
+                    height: clamp(42px, 11.5vw, 54px) !important;
                     margin: 0 !important;
                 }
                 .header-inst {
                     grid-column: 2 !important;
                     grid-row: 1 !important;
+                    justify-self: center !important;
                     text-align: center !important;
                     white-space: nowrap !important;
-                    font-size: clamp(0.45rem, 2.25vw, 0.74rem) !important;
+                    font-size: clamp(0.40rem, 1.95vw, 0.72rem) !important;
                     line-height: 1.25 !important;
                     letter-spacing: 0.01em !important;
                     margin-bottom: 0 !important;
@@ -1105,9 +1106,10 @@ def inject_custom_css() -> None:
                 .header-title {
                     grid-column: 2 !important;
                     grid-row: 2 !important;
-                    font-size: clamp(1.02rem, 5.0vw, 1.42rem) !important;
+                    justify-self: center !important;
+                    font-size: clamp(0.95rem, 4.5vw, 1.38rem) !important;
                     line-height: 1.15 !important;
-                    margin: 0.10rem 0 0 0 !important;
+                    margin: 0.08rem 0 0 0 !important;
                     padding: 0 !important;
                     text-align: center !important;
                     white-space: nowrap !important;
