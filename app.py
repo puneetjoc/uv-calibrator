@@ -68,18 +68,12 @@ APP_INTRO_TEXT = (
 )
 
 ACK_WEB_TEXT = (
-    "With gratitude to Almighty God, we sincerely acknowledge the "
-    f"{DEPARTMENT_NAME}, {INSTITUTION_NAME}, for its supportive academic environment. "
-    f"This tool was developed by {DEVELOPER_NAME} under the guidance of {GUIDE_NAME}, "
-    f"with co-authorship from {COAUTHOR_NAME}."
+    "With gratitude to Almighty God, we sincerely thank the faculty, technical staff, and "
+    f"research scholars of the {DEPARTMENT_NAME}, {INSTITUTION_NAME}, for their encouragement, "
+    "laboratory support, and constructive feedback during the validation of this analytical tool."
 )
 
-ACK_PDF_TEXT = (
-    "With gratitude to Almighty God, we sincerely acknowledge the "
-    f"{DEPARTMENT_NAME}, {INSTITUTION_NAME}, for its academic environment and research support. "
-    f"This tool was developed by {DEVELOPER_NAME} under the guidance of {GUIDE_NAME}, "
-    f"with co-authorship from {COAUTHOR_NAME}."
-)
+ACK_PDF_TEXT = ACK_WEB_TEXT
 
 # Crisp Inline SVG Icons (Email & LinkedIn)
 EMAIL_SVG_ICON = (
@@ -254,6 +248,17 @@ def inject_custom_css() -> None:
                 word-break: normal;
                 overflow-wrap: break-word;
                 hyphens: none;
+            }
+            .header-credits {
+                margin-top: 0.48rem;
+                font-size: clamp(0.80rem, 2.2vw, 0.94rem);
+                color: #E2E8F0;
+                line-height: 1.48;
+                word-break: normal;
+                overflow-wrap: break-word;
+            }
+            .header-credits strong {
+                color: #FFFFFF;
             }
             /* Academic Intro Card Below Header */
             .intro-card {
@@ -1096,10 +1101,10 @@ def _draw_pdf_header(
     pdf: KUDOPSReportPDF,
     report_title: str,
 ) -> None:
-    """1. Institutional Header Banner (No author name, email, or LinkedIn in header)."""
+    """1. Institutional Header Banner with Credits (No email or LinkedIn in header)."""
     logo_path = get_local_logo_path()
     top_y = 15.0
-    banner_h = 26.0
+    banner_h = 31.0
     pdf.set_fill_color(27, 54, 93)
     pdf.rect(15, top_y, pdf.CONTENT_W, banner_h, style="F")
     # Muted burgundy bottom accent rule
@@ -1109,33 +1114,54 @@ def _draw_pdf_header(
     text_x = 19.0
     if logo_path is not None:
         try:
-            pdf.image(str(logo_path), x=18.0, y=top_y + 3.0, w=20.0, h=20.0)
-            text_x = 41.0
+            pdf.image(str(logo_path), x=18.0, y=top_y + 4.5, w=22.0, h=22.0)
+            text_x = 43.0
         except Exception:
             text_x = 19.0
 
-    pdf.set_xy(text_x, top_y + 3.2)
+    pdf.set_xy(text_x, top_y + 2.8)
     pdf.set_text_color(253, 230, 138)
     pdf.set_font("Helvetica", "B", 7.8)
-    pdf.cell(195 - text_x, 4.5, pdf_safe(f"{DEPARTMENT_NAME} | {INSTITUTION_NAME}"), ln=True)
+    pdf.cell(195 - text_x, 4.4, pdf_safe(f"{DEPARTMENT_NAME} - {INSTITUTION_NAME}"), ln=True)
 
     pdf.set_x(text_x)
     pdf.set_text_color(255, 255, 255)
-    pdf.set_font("Helvetica", "B", 12.2)
-    pdf.cell(195 - text_x, 6.8, pdf_safe(report_title), ln=True)
+    pdf.set_font("Helvetica", "B", 12.0)
+    pdf.cell(195 - text_x, 6.4, pdf_safe(f"UV-Vis Calibrator | {report_title}"), ln=True)
 
     pdf.set_x(text_x)
-    pdf.set_font("Helvetica", "", 8.0)
+    pdf.set_font("Helvetica", "B", 7.6)
     pdf.set_text_color(226, 232, 240)
     pdf.cell(
         195 - text_x,
         4.6,
+        pdf_safe(f"Developed by: {DEVELOPER_NAME} | Guide: {GUIDE_NAME} | Co-Author: {COAUTHOR_NAME}"),
+        ln=True,
+    )
+
+    pdf.set_x(text_x)
+    pdf.set_font("Helvetica", "", 7.3)
+    pdf.set_text_color(203, 213, 225)
+    pdf.cell(
+        195 - text_x,
+        4.4,
         pdf_safe(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}   |   Web App: {APP_URL}"),
         ln=True,
         link=APP_URL,
     )
 
-    pdf.set_y(top_y + banner_h + 6.0)
+    pdf.set_y(top_y + banner_h + 5.5)
+
+
+def _draw_pdf_intro_box(pdf: KUDOPSReportPDF) -> None:
+    """Introduction Box right below the institutional header (purely scientific purpose)."""
+    _draw_pdf_section_heading(pdf, "Introduction")
+    pdf.set_fill_color(248, 250, 252)
+    pdf.set_draw_color(203, 213, 225)
+    pdf.set_font("Helvetica", "", 8.1)
+    pdf.set_text_color(51, 65, 85)
+    pdf.multi_cell(pdf.CONTENT_W, 4.5, pdf_safe(APP_INTRO_TEXT), border=1, fill=True)
+    pdf.ln(4.0)
 
 
 def _draw_pdf_table(
@@ -1242,27 +1268,32 @@ def _draw_pdf_citation_and_ack(pdf: KUDOPSReportPDF) -> None:
     box_y = pdf.get_y()
     text_w = 150.0 if qr_bytes is not None else 174.0
 
-    # Measure / draw clean border box around text + contact links
+    # Measure / draw clean border box around text + exclusive Author Contact links
     pdf.set_fill_color(248, 250, 252)
     pdf.set_draw_color(203, 213, 225)
-    box_h = 26.0
+    box_h = 29.0
     pdf.rect(15, box_y, pdf.CONTENT_W, box_h, style="DF")
 
-    pdf.set_xy(18, box_y + 2.5)
+    pdf.set_xy(18, box_y + 2.4)
     pdf.set_font("Helvetica", "", 8.0)
     pdf.set_text_color(51, 65, 85)
     pdf.multi_cell(text_w, 4.2, pdf_safe(ACK_PDF_TEXT))
 
-    pdf.set_xy(18, box_y + 17.5)
+    pdf.set_xy(18, box_y + 17.2)
     pdf.set_font("Helvetica", "B", 7.8)
     pdf.set_text_color(27, 54, 93)
-    pdf.cell(14, 4.5, "Email: ")
-    pdf.set_font("Helvetica", "U", 7.8)
-    pdf.cell(44, 4.5, pdf_safe(AUTHOR_EMAIL), link=f"mailto:{AUTHOR_EMAIL}")
-    pdf.set_font("Helvetica", "B", 7.8)
-    pdf.cell(17, 4.5, "LinkedIn: ")
-    pdf.set_font("Helvetica", "U", 7.8)
-    pdf.cell(max(40, text_w - 75), 4.5, pdf_safe(AUTHOR_LINKEDIN), link=AUTHOR_LINKEDIN)
+    pdf.cell(text_w, 4.2, pdf_safe(f"Author Contact: {DEVELOPER_NAME}"), ln=True)
+
+    pdf.set_xy(18, box_y + 21.8)
+    pdf.set_font("Helvetica", "B", 7.6)
+    pdf.set_text_color(27, 54, 93)
+    pdf.cell(12, 4.4, "Email: ")
+    pdf.set_font("Helvetica", "U", 7.6)
+    pdf.cell(42, 4.4, pdf_safe(AUTHOR_EMAIL), link=f"mailto:{AUTHOR_EMAIL}")
+    pdf.set_font("Helvetica", "B", 7.6)
+    pdf.cell(16, 4.4, "LinkedIn: ")
+    pdf.set_font("Helvetica", "U", 7.6)
+    pdf.cell(max(40, text_w - 70), 4.4, pdf_safe(AUTHOR_LINKEDIN), link=AUTHOR_LINKEDIN)
 
     if qr_bytes is not None:
         pdf.image(io.BytesIO(qr_bytes), x=171.5, y=box_y + 2.0, w=20.0, h=20.0)
@@ -1290,7 +1321,8 @@ def generate_calibration_pdf(
     pdf.add_page()
 
     # 1. Institutional Header
-    _draw_pdf_header(pdf, "UV-Vis Calibration Curve Report")
+    _draw_pdf_header(pdf, "Calibration Curve Report")
+    _draw_pdf_intro_box(pdf)
 
     # 2. Summary Box
     _draw_pdf_summary_box(pdf, calib_name, wavelength_nm, reg)
@@ -1356,7 +1388,8 @@ def generate_linearity_pdf(
     pdf.alias_nb_pages()
     pdf.add_page()
 
-    _draw_pdf_header(pdf, "UV-Vis Linearity & Predictor Report")
+    _draw_pdf_header(pdf, "Linearity & Predictor Report")
+    _draw_pdf_intro_box(pdf)
     _draw_pdf_summary_box(
         pdf,
         calib_name,
@@ -1410,7 +1443,8 @@ def generate_unknowns_pdf(
     pdf.alias_nb_pages()
     pdf.add_page()
 
-    _draw_pdf_header(pdf, "UV-Vis Unknown Sample Concentration Report")
+    _draw_pdf_header(pdf, "Unknown Sample Concentration Report")
+    _draw_pdf_intro_box(pdf)
     _draw_pdf_summary_box(pdf, calib_name, wavelength_nm, reg)
 
     _draw_pdf_section_heading(pdf, "Unknown Sample Results")
@@ -1899,6 +1933,11 @@ def main() -> None:
             <div class="header-text">
                 <div class="header-inst">{DEPARTMENT_NAME} &nbsp;·&nbsp; {INSTITUTION_NAME}</div>
                 <h1 class="header-title">UV-Vis Calibrator</h1>
+                <div class="header-credits">
+                    <strong>Developed by:</strong> {DEVELOPER_NAME} &nbsp;|&nbsp;
+                    <strong>Guide:</strong> {GUIDE_NAME} &nbsp;|&nbsp;
+                    <strong>Co-Author:</strong> {COAUTHOR_NAME}
+                </div>
             </div>
         </div>
         <div class="intro-card">
