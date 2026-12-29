@@ -367,8 +367,19 @@ EXCEL_GRID_HTML = r"""<!DOCTYPE html>
     return out;
   }
 
+  function sanitizeNumeric(val) {
+    let s = String(val || "").replace(/[^0-9.\-]/g, "");
+    const neg = s.startsWith("-");
+    s = s.replace(/-/g, "");
+    const firstDot = s.indexOf(".");
+    if (firstDot !== -1) {
+      s = s.slice(0, firstDot + 1) + s.slice(firstDot + 1).replace(/\./g, "");
+    }
+    return (neg ? "-" : "") + s;
+  }
+
   function isNumericStr(s) {
-    if (!s) return false;
+    if (!s || s === "-" || s === "." || s === "-.") return false;
     const n = Number(s);
     return !Number.isNaN(n) && Number.isFinite(n);
   }
@@ -440,7 +451,19 @@ EXCEL_GRID_HTML = r"""<!DOCTYPE html>
       }
       inp.value = (values && values[c] !== undefined && values[c] !== null) ? String(values[c]) : "";
 
+      if (isNum) {
+        inp.addEventListener("input", function() {
+          const cleaned = sanitizeNumeric(inp.value);
+          if (inp.value !== cleaned) {
+            inp.value = cleaned;
+          }
+        });
+      }
+
       inp.addEventListener("blur", function() {
+        if (isNum) {
+          inp.value = sanitizeNumeric(inp.value);
+        }
         emitIfChanged();
       });
 
@@ -516,7 +539,8 @@ EXCEL_GRID_HTML = r"""<!DOCTYPE html>
           parts.forEach(function(val, cOff) {
             const targetC = startC + cOff;
             if (targetC < colCount && rowInputs[targetC]) {
-              rowInputs[targetC].value = val.trim();
+              const rawVal = val.trim();
+              rowInputs[targetC].value = colTypes[targetC] === "number" ? sanitizeNumeric(rawVal) : rawVal;
             }
           });
         });
@@ -1186,7 +1210,7 @@ def compute_linear_regression(
     outlier_z_threshold: float = 2.0,
     rel_dev_threshold_pct: float = 5.0,
 ) -> Optional[Dict[str, Any]]:
-    if len(x_vals) < 2 or len(y_vals) < 2:
+    if len(x_vals) < 2 or len(y_vals) < 2 or len(x_vals) != len(y_vals):
         return None
     if np.allclose(x_vals, x_vals[0]):
         return None
@@ -1278,10 +1302,13 @@ def extract_xy_from_grid_rows(rows: List[List[str]]) -> Tuple[np.ndarray, np.nda
         if not c_raw or not a_raw:
             continue
         try:
-            xs.append(round(float(c_raw), 2))
-            ys.append(float(a_raw))
+            x_num = round(float(c_raw), 2)
+            y_num = float(a_raw)
         except ValueError:
             continue
+        if np.isfinite(x_num) and np.isfinite(y_num):
+            xs.append(x_num)
+            ys.append(y_num)
     if not xs:
         return np.array([]), np.array([])
     return np.array(xs, dtype=float), np.array(ys, dtype=float)
