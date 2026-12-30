@@ -1429,7 +1429,9 @@ def evaluate_unknown_samples(
         diluted_conc = (abs_val - intercept) / slope if abs(slope) > 1e-12 else np.nan
         final_conc = diluted_conc * df_factor if not np.isnan(diluted_conc) else np.nan
 
-        if abs_val < y_min:
+        if reg.get("is_custom", False):
+            range_status = "Custom Eq."
+        elif abs_val < y_min:
             range_status = "Below Curve"
         elif abs_val > y_max:
             range_status = "Above Curve"
@@ -1859,13 +1861,20 @@ def _draw_pdf_summary_box(
     """2. Summary Box with Assay Type, Analyte Name, Wavelength, Equation, Slope, Intercept, R²."""
     _draw_pdf_section_heading(pdf, "Assay & Regression Summary")
     analyte = calib_name.strip() or "Not Specified"
-    r2 = reg["r_squared"]
-    status = "PASS (R² >= 0.995)" if r2 >= R2_EXCELLENT_THRESHOLD else ("MODERATE" if r2 >= R2_ACCEPTABLE_THRESHOLD else "LOW (R² < 0.980)")
-    rows = [
-        ["Assay Type", "UV-Vis Spectrophotometry", "Analyte Name", analyte],
-        ["Wavelength (lambda max)", f"{wavelength_nm:.1f} nm", "Standards (n)", str(reg["n"])],
-        ["Regression Equation", reg["equation"], "R² Value", f"{r2:.5f} ({status})"],
-    ]
+    if reg.get("is_custom", False):
+        rows = [
+            ["Assay Type", "UV-Vis Spectrophotometry", "Analyte Name", analyte],
+            ["Wavelength (lambda max)", f"{wavelength_nm:.1f} nm", "Equation Source", "Custom (y = mx + c)"],
+            ["Custom Equation", reg["equation"], "Slope / Intercept", f"m={reg['slope']:.5f}, c={reg['intercept']:.5f}"],
+        ]
+    else:
+        r2 = reg["r_squared"]
+        status = "PASS (R² >= 0.995)" if r2 >= R2_EXCELLENT_THRESHOLD else ("MODERATE" if r2 >= R2_ACCEPTABLE_THRESHOLD else "LOW (R² < 0.980)")
+        rows = [
+            ["Assay Type", "UV-Vis Spectrophotometry", "Analyte Name", analyte],
+            ["Wavelength (lambda max)", f"{wavelength_nm:.1f} nm", "Standards (n)", str(reg["n"])],
+            ["Regression Equation", reg["equation"], "R² Value", f"{r2:.5f} ({status})"],
+        ]
     if extra_rows:
         rows.extend(extra_rows)
     _draw_pdf_table(
@@ -2383,22 +2392,81 @@ def render_unknowns_section(calib_name: str, safe_stem: str) -> None:
     wavelength_nm = cal_state["wavelength_nm"]
     plot_png_bytes = cal_state["plot_png_bytes"]
 
-    reg = compute_linear_regression(
-        x_vals,
-        y_vals,
-        outlier_z_threshold=float(st.session_state["z_thresh"]),
-        rel_dev_threshold_pct=float(st.session_state["pct_thresh"]),
+    use_custom_eq = st.toggle(
+        "Use Custom Equation (y = mx + c)",
+        value=False,
+        help="Turn ON to enter your own Slope (m) and Y-Intercept (c). Turn OFF to use the Calibration Curve from Section 1.",
+        key="toggle_custom_eq_unknowns",
     )
 
-    if reg is None:
-        st.warning("Enter at least 2 valid standard points in **Calibration Curve** first.")
-        return
+    if use_custom_eq:
+        default_unit_idx = CONCENTRATION_UNITS.index(conc_unit) if conc_unit in CONCENTRATION_UNITS else 0
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            custom_slope = st.number_input(
+                "Slope (m)",
+                value=0.05000,
+                step=0.001,
+                format="%.5f",
+                key="custom_slope_input",
+            )
+        with c2:
+            custom_intercept = st.number_input(
+                "Y-Intercept (c)",
+                value=0.00000,
+                step=0.001,
+                format="%.5f",
+                key="custom_intercept_input",
+            )
+        with c3:
+            conc_unit = st.selectbox(
+                "Conc. Unit",
+                options=CONCENTRATION_UNITS,
+                index=default_unit_idx,
+                key="custom_conc_unit_select",
+            )
 
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Equation", reg["equation"])
-    k2.metric("Slope (m)", f"{reg['slope']:.5f}")
-    k3.metric("Y-Intercept (c)", f"{reg['intercept']:.5f}")
-    k4.metric("R²", f"{reg['r_squared']:.5f}")
+        if abs(float(custom_slope)) <= 1e-12:
+            st.warning("Slope (m) cannot be zero. Enter a non-zero slope to calculate unknown concentrations.")
+            return
+
+        reg = {
+            "slope": float(custom_slope),
+            "intercept": float(custom_intercept),
+            "r_squared": np.nan,
+            "equation": format_equation(float(custom_slope), float(custom_intercept)),
+            "n": 0,
+            "y_min": -np.inf,
+            "y_max": np.inf,
+            "is_custom": True,
+        }
+        plot_png_bytes = None
+
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Custom Equation", reg["equation"])
+        k2.metric("Slope (m)", f"{reg['slope']:.5f}")
+        k3.metric("Y-Intercept (c)", f"{reg['intercept']:.5f}")
+        k4.metric("Source", "Custom y = mx + c")
+    else:
+        reg = compute_linear_regression(
+            x_vals,
+            y_vals,
+            outlier_z_threshold=float(st.session_state["z_thresh"]),
+            rel_dev_threshold_pct=float(st.session_state["pct_thresh"]),
+        )
+
+        if reg is None:
+            st.warning(
+                "Enter at least 2 valid standard points in **Calibration Curve** first, "
+                "or turn ON **Use Custom Equation (y = mx + c)** above."
+            )
+            return
+
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Equation", reg["equation"])
+        k2.metric("Slope (m)", f"{reg['slope']:.5f}")
+        k3.metric("Y-Intercept (c)", f"{reg['intercept']:.5f}")
+        k4.metric("R²", f"{reg['r_squared']:.5f}")
 
     unk_ver = int(st.session_state["unk_reset_ver"])
     hdr_col, btn_col = st.columns([2.6, 1.4], vertical_alignment="bottom")
@@ -2444,7 +2512,7 @@ def render_unknowns_section(calib_name: str, safe_stem: str) -> None:
         reg=reg,
         conc_unit=conc_unit,
     )
-    st.session_state["latest_unk_results"] = unk_results_df
+    st.session_state["latest_unk_results"] = pd.DataFrame() if use_custom_eq else unk_results_df
 
     st.markdown('<div class="sec-heading">Calculated Results</div>', unsafe_allow_html=True)
     if not unk_results_df.empty:
